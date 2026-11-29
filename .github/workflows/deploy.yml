@@ -2,7 +2,11 @@ name: Mine issues & deploy
 
 on:
   schedule:
-    - cron: "0 0 * * *"   # daily at 00:00 UTC
+    # Daily at 09:00 UTC — just after the Gemini free-tier daily quota resets
+    # (midnight Pacific = 08:00 UTC), so each scheduled run starts with a full
+    # day's quota. At 00:00 UTC, runs (delayed by GitHub to ~03–07 UTC) shared a
+    # quota day with any manual run made the previous morning.
+    - cron: "0 9 * * *"
   workflow_dispatch: {}     # manual "Run workflow" button
 
 # Least privilege: write repo contents (to commit data/) and, when enabled,
