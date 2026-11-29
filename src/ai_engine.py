@@ -24,6 +24,24 @@ class QuotaExceeded(Exception):
     stop cleanly, save partial results, and resume next run."""
 
 
+class GeminiConfigError(Exception):
+    """Raised for errors no retry can fix — unknown model, bad/revoked key,
+    wrong API version. The run must fail loudly instead of silently producing
+    nothing (which is how a model 404 went unnoticed for weeks)."""
+
+
+# Gemini API version, pinned explicitly. google-genai 3.0 switched its default
+# from v1beta to v1, and the "-latest" model aliases only exist on v1beta —
+# every call then 404s. Never rely on the SDK default.
+GEMINI_API_VERSION = "v1beta"
+# Per-request timeout (ms) so a hung call can't stall the job for hours.
+GEMINI_TIMEOUT_MS = 90_000
+
+# Calls that returned a usable result vs. gave up — main.py fails the run if
+# Gemini was tried but never succeeded.
+STATS = {"ok": 0, "failed": 0}
+
+
 # --- Schemas ------------------------------------------------------------------
 
 
@@ -98,6 +116,10 @@ INJECTION_MARKERS = re.compile(
 )
 # Daily free-tier exhaustion — retrying today won't help, so stop cleanly.
 QUOTA_MARKERS = re.compile(r"(429|resource_exhausted|quota)", re.I)
+# Permanent misconfiguration — retrying is pointless, abort the run.
+FATAL_MARKERS = re.compile(
+    r"(404|not_found|api_key_invalid|api key not valid|permission_denied|unauthenticated|401|403)", re.I
+)
 # Transient server-side blips — worth retrying with backoff.
 TRANSIENT_MARKERS = re.compile(r"(503|500|unavailable|overloaded|high demand|deadline)", re.I)
 
@@ -128,19 +150,29 @@ def _issue_block(issue: dict[str, Any], body_limit: int, comments: list[str] | N
     return "\n".join(parts)
 
 
-def _client():
-    api_key = os.environ.get("GEMINI_API_KEY")
-    if not api_key:
-        raise RuntimeError("GEMINI_API_KEY not set")
-    from google import genai  # lazy import so fetch-only runs need no SDK
+_CLIENT = None
 
-    return genai.Client(api_key=api_key)
+
+def _client():
+    global _CLIENT
+    if _CLIENT is None:
+        api_key = os.environ.get("GEMINI_API_KEY")
+        if not api_key:
+            raise GeminiConfigError("GEMINI_API_KEY not set")
+        from google import genai  # lazy import so fetch-only runs need no SDK
+
+        _CLIENT = genai.Client(
+            api_key=api_key,
+            http_options={"api_version": GEMINI_API_VERSION, "timeout": GEMINI_TIMEOUT_MS},
+        )
+    return _CLIENT
 
 
 def _generate(client, model: str, system: str, prompt: str, schema, max_tokens: int, attempts: int = 4):
     """One structured call with exponential backoff.
 
     - 429/quota -> QuotaExceeded (daily free tier; stop the run cleanly).
+    - 404/auth errors -> GeminiConfigError (misconfigured; fail the run loudly).
     - 503/500/overloaded and empty parses -> retry with backoff (transient).
     """
     for attempt in range(attempts):
@@ -157,12 +189,15 @@ def _generate(client, model: str, system: str, prompt: str, schema, max_tokens: 
                 },
             )
             if resp.parsed:
+                STATS["ok"] += 1
                 return resp.parsed
             reason = "empty/unparseable response"
         except Exception as e:  # noqa: BLE001
             msg = str(e)
             if QUOTA_MARKERS.search(msg):
                 raise QuotaExceeded(msg) from e
+            if FATAL_MARKERS.search(msg):
+                raise GeminiConfigError(f"model={model} api_version={GEMINI_API_VERSION}: {msg[:300]}") from e
             reason = msg[:140]
         if attempt < attempts - 1:
             wait = 2 ** attempt  # 1s, 2s, 4s
@@ -170,6 +205,7 @@ def _generate(client, model: str, system: str, prompt: str, schema, max_tokens: 
             time.sleep(wait)
         else:
             print(f"    [ai] giving up after {attempts} attempts: {reason}")
+    STATS["failed"] += 1
     return None
 
 

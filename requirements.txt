@@ -1,4 +1,4 @@
-google-genai>=0.8.0
+google-genai>=3.0,<4  # 3.0 changed the default API version — see ai_engine.GEMINI_API_VERSION
 requests>=2.31.0
 pydantic>=2.5.0
 PyYAML>=6.0

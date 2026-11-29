@@ -17,7 +17,7 @@ from pathlib import Path
 import yaml
 
 from src import ai_engine, fetchers, generator, scoring, store
-from src.ai_engine import QuotaExceeded
+from src.ai_engine import GeminiConfigError, QuotaExceeded
 
 CONFIG_PATH = Path(__file__).resolve().parent / "config.yml"
 
@@ -101,7 +101,9 @@ def _process_repo(repo_cfg: dict, s: dict, exclude: list[str], budget: Budget) -
     print(f"  feasible {len(feasible)}, blueprinted {processed}, skipped {skipped} (unchanged)")
 
 
-def run(no_ai: bool = False) -> None:
+def run(no_ai: bool = False) -> int:
+    """Returns a process exit code: non-zero when Gemini is misconfigured or
+    every AI call failed, so CI goes red instead of committing a no-op."""
     cfg = load_config()
     s = cfg["settings"]
     exclude = cfg.get("exclude_labels", [])
@@ -115,22 +117,34 @@ def run(no_ai: bool = False) -> None:
             )
             for i in scoring.rank(candidates, exclude, s["triage_pool_size"]):
                 print(f"    [{i['_score']:>5}] #{i['number']} {i['title'][:70]}")
-        return
+        return 0
 
     budget = Budget(s["max_triage_calls_per_run"], s["max_blueprint_calls_per_run"])
+    exit_code = 0
     for repo_cfg in cfg["repos"]:
         try:
             _process_repo(repo_cfg, s, exclude, budget)
         except QuotaExceeded as e:
             print(f"\n[quota] Gemini quota reached — stopping cleanly, resuming next run.\n  {str(e)[:160]}")
             break
+        except GeminiConfigError as e:
+            print(f"\n[fatal] Gemini is misconfigured — aborting run.\n  {e}")
+            exit_code = 1
+            break
+
+    stats = ai_engine.STATS
+    print(f"\n[ai] calls ok={stats['ok']} failed={stats['failed']}")
+    if stats["failed"] and not stats["ok"]:
+        print("[fatal] every Gemini call failed this run — check the [ai] lines above.")
+        exit_code = 1
 
     out = generator.generate(store.load_all())
     print(f"\nSite written to {out}")
+    return exit_code
 
 
 if __name__ == "__main__":
     if "--site-only" in sys.argv:
         print(f"Site written to {generator.generate(store.load_all())}")
     else:
-        run(no_ai="--no-ai" in sys.argv)
+        sys.exit(run(no_ai="--no-ai" in sys.argv))
