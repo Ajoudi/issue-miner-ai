@@ -39,7 +39,10 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python main.py
 
+      # Runs even when mining exits non-zero, so blueprints written before a
+      # failure are kept. (Pages upload/deploy below still require success.)
       - name: Commit accumulated data
+        if: ${{ !cancelled() }}
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
