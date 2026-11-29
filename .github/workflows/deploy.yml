@@ -19,6 +19,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # A hung API call once held this job for the 6-hour default. Normal runs
+    # take 5-35 min.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
