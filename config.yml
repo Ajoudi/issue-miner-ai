@@ -8,6 +8,9 @@ settings:
   # 2.0 family has no free tier (limit: 0). Aliases always map to a current model.
   triage_model: "gemini-flash-lite-latest"   # Tier 1: fast/cheap feasibility gate
   blueprint_model: "gemini-flash-latest"     # Tier 2: full "how to solve it" blueprint
+  # Used for a blueprint when blueprint_model stays overloaded (503/504) through
+  # its retries. Defaults to triage_model; the record notes which model wrote it.
+  blueprint_fallback_model: "gemini-flash-lite-latest"
 
   # Recency: skip issues with no activity in this many days (server-side filter
   # on last-updated, not creation — an old-but-active issue still counts as live).
@@ -29,6 +32,9 @@ settings:
   # Global safety valves — quota can't be blown even if something misbehaves.
   max_triage_calls_per_run: 60
   max_blueprint_calls_per_run: 32
+  # Wall-clock cap on AI work per run (minutes). Must stay below the workflow's
+  # timeout-minutes (60) so the run always gets to save and commit its data.
+  max_ai_minutes: 40
 
 # Each repo defines a tiered label strategy. Tiers are PLAIN LABEL NAMES (not
 # search syntax) so the same config works on any forge — they're tried in order

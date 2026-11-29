@@ -11,6 +11,7 @@ Run locally:
 from __future__ import annotations
 
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -35,11 +36,17 @@ def _updated_after(repo_cfg: dict, s: dict) -> str | None:
 
 
 class Budget:
-    """Global per-run call caps — quota can't be blown even if config is wrong."""
+    """Global per-run call caps — quota can't be blown even if config is wrong —
+    plus a wall-clock deadline for AI work, so a slow/overloaded model can't run
+    the job into the workflow's timeout-minutes and lose the whole run's data."""
 
-    def __init__(self, max_triage: int, max_blueprint: int):
+    def __init__(self, max_triage: int, max_blueprint: int, max_ai_minutes: float):
         self.triage_left = max_triage
         self.blueprint_left = max_blueprint
+        self.deadline = time.monotonic() + max_ai_minutes * 60
+
+    def out_of_time(self) -> bool:
+        return time.monotonic() >= self.deadline
 
 
 def _process_repo(repo_cfg: dict, s: dict, exclude: list[str], budget: Budget) -> None:
@@ -60,6 +67,15 @@ def _process_repo(repo_cfg: dict, s: dict, exclude: list[str], budget: Budget) -
         if newly:
             print(f"  pruned {newly} resolved issue(s)")
 
+    try:
+        _mine(repo_cfg, repo, st, shortlist, s, budget)
+    finally:
+        # Always persist — a quota stop mid-repo must not discard blueprints
+        # already written for this repo in this run.
+        store.save(st)
+
+
+def _mine(repo_cfg: dict, repo: str, st: dict, shortlist: list[dict], s: dict, budget: Budget) -> None:
     feasible: list[tuple[dict, dict]] = []  # (issue, triage) awaiting blueprint
     skipped = 0
 
@@ -70,8 +86,8 @@ def _process_repo(repo_cfg: dict, s: dict, exclude: list[str], budget: Budget) -
         if not store.needs_processing(st, issue, s["reprocess_after_days"]):
             skipped += 1
             continue
-        if budget.triage_left <= 0:
-            print("  [budget] triage cap reached")
+        if budget.triage_left <= 0 or budget.out_of_time():
+            print("  [budget] triage cap or time limit reached")
             break
         budget.triage_left -= 1
         tri = ai_engine.triage(issue, repo, s["triage_model"], s["triage_body_char_limit"])
@@ -85,19 +101,21 @@ def _process_repo(repo_cfg: dict, s: dict, exclude: list[str], budget: Budget) -
     # Tier 2: full blueprint for feasible survivors (already highest-need first).
     processed = 0
     for issue, tri in feasible:
-        if budget.blueprint_left <= 0:
-            print("  [budget] blueprint cap reached")
+        if budget.blueprint_left <= 0 or budget.out_of_time():
+            print("  [budget] blueprint cap or time limit reached")
             break
         budget.blueprint_left -= 1
         comments = fetchers.fetch_comments(repo_cfg, issue["number"], s["max_comments_per_issue"])
-        bp = ai_engine.blueprint(issue, repo, comments, s["blueprint_model"], s["issue_body_char_limit"])
+        bp = ai_engine.blueprint(
+            issue, repo, comments, s["blueprint_model"], s["issue_body_char_limit"],
+            fallback_model=s.get("blueprint_fallback_model", s["triage_model"]),
+        )
         if not bp:
             continue
         store.upsert(st, ai_engine.build_record(issue, repo, tri, bp))
         processed += 1
-        print(f"    ✓ blueprint #{issue['number']} ({tri['estimated_effort']})")
+        print(f"    ✓ blueprint #{issue['number']} ({tri['estimated_effort']}, {bp['blueprint_model']})")
 
-    store.save(st)
     print(f"  feasible {len(feasible)}, blueprinted {processed}, skipped {skipped} (unchanged)")
 
 
@@ -119,7 +137,9 @@ def run(no_ai: bool = False) -> int:
                 print(f"    [{i['_score']:>5}] #{i['number']} {i['title'][:70]}")
         return 0
 
-    budget = Budget(s["max_triage_calls_per_run"], s["max_blueprint_calls_per_run"])
+    budget = Budget(
+        s["max_triage_calls_per_run"], s["max_blueprint_calls_per_run"], s.get("max_ai_minutes", 40)
+    )
     exit_code = 0
     for repo_cfg in cfg["repos"]:
         try:
@@ -132,11 +152,12 @@ def run(no_ai: bool = False) -> int:
             exit_code = 1
             break
 
-    stats = ai_engine.STATS
-    print(f"\n[ai] calls ok={stats['ok']} failed={stats['failed']}")
-    if stats["failed"] and not stats["ok"]:
-        print("[fatal] every Gemini call failed this run — check the [ai] lines above.")
-        exit_code = 1
+    print()
+    for stage, st in ai_engine.STATS.items():
+        print(f"[ai] {stage}: ok={st['ok']} failed={st['failed']}")
+        if st["failed"] and not st["ok"]:
+            print(f"[fatal] every {stage} call failed this run — check the [ai] lines above.")
+            exit_code = 1
 
     out = generator.generate(store.load_all())
     print(f"\nSite written to {out}")

@@ -34,12 +34,23 @@ class GeminiConfigError(Exception):
 # from v1beta to v1, and the "-latest" model aliases only exist on v1beta —
 # every call then 404s. Never rely on the SDK default.
 GEMINI_API_VERSION = "v1beta"
-# Per-request timeout (ms) so a hung call can't stall the job for hours.
-GEMINI_TIMEOUT_MS = 90_000
+# Per-request timeouts (ms) so a hung call can't stall the job for hours.
+# NOTE: the SDK forwards this to Google as `X-Server-Timeout`, and the server
+# then cancels with 504 DEADLINE_EXCEEDED — so it must comfortably exceed how
+# long a call legitimately takes. Blueprints on a busy "flash" model can run
+# well past 90s; triage is small and fast.
+TRIAGE_TIMEOUT_MS = 60_000
+BLUEPRINT_TIMEOUT_MS = 240_000
+# Waits between attempts on transient 503/504s. "High demand" spikes last tens
+# of seconds; the old 1s/2s/4s burned all retries inside one spike.
+TRANSIENT_BACKOFF_S = (5, 20, 60)
 
-# Calls that returned a usable result vs. gave up — main.py fails the run if
-# Gemini was tried but never succeeded.
-STATS = {"ok": 0, "failed": 0}
+# Per-stage call outcomes. main.py fails the run if any stage was tried but
+# never succeeded — a working triage must not mask a dead blueprint model.
+STATS = {
+    "triage": {"ok": 0, "failed": 0},
+    "blueprint": {"ok": 0, "failed": 0},
+}
 
 
 # --- Schemas ------------------------------------------------------------------
@@ -163,17 +174,28 @@ def _client():
 
         _CLIENT = genai.Client(
             api_key=api_key,
-            http_options={"api_version": GEMINI_API_VERSION, "timeout": GEMINI_TIMEOUT_MS},
+            http_options={"api_version": GEMINI_API_VERSION, "timeout": BLUEPRINT_TIMEOUT_MS},
         )
     return _CLIENT
 
 
-def _generate(client, model: str, system: str, prompt: str, schema, max_tokens: int, attempts: int = 4):
-    """One structured call with exponential backoff.
+def _generate(
+    client,
+    model: str,
+    system: str,
+    prompt: str,
+    schema,
+    max_tokens: int,
+    *,
+    stage: str,
+    timeout_ms: int,
+    attempts: int = 4,
+):
+    """One structured call with backoff.
 
     - 429/quota -> QuotaExceeded (daily free tier; stop the run cleanly).
     - 404/auth errors -> GeminiConfigError (misconfigured; fail the run loudly).
-    - 503/500/overloaded and empty parses -> retry with backoff (transient).
+    - 503/504/overloaded and empty parses -> retry with backoff (transient).
     """
     for attempt in range(attempts):
         try:
@@ -186,10 +208,11 @@ def _generate(client, model: str, system: str, prompt: str, schema, max_tokens: 
                     "response_schema": schema,
                     "temperature": 0.3,
                     "max_output_tokens": max_tokens,
+                    "http_options": {"api_version": GEMINI_API_VERSION, "timeout": timeout_ms},
                 },
             )
             if resp.parsed:
-                STATS["ok"] += 1
+                STATS[stage]["ok"] += 1
                 return resp.parsed
             reason = "empty/unparseable response"
         except Exception as e:  # noqa: BLE001
@@ -200,12 +223,12 @@ def _generate(client, model: str, system: str, prompt: str, schema, max_tokens: 
                 raise GeminiConfigError(f"model={model} api_version={GEMINI_API_VERSION}: {msg[:300]}") from e
             reason = msg[:140]
         if attempt < attempts - 1:
-            wait = 2 ** attempt  # 1s, 2s, 4s
-            print(f"    [ai] attempt {attempt + 1}/{attempts} failed ({reason}); retry in {wait}s")
+            wait = TRANSIENT_BACKOFF_S[min(attempt, len(TRANSIENT_BACKOFF_S) - 1)]
+            print(f"    [ai] {model} attempt {attempt + 1}/{attempts} failed ({reason}); retry in {wait}s")
             time.sleep(wait)
         else:
-            print(f"    [ai] giving up after {attempts} attempts: {reason}")
-    STATS["failed"] += 1
+            print(f"    [ai] {model} giving up after {attempts} attempts: {reason}")
+    STATS[stage]["failed"] += 1
     return None
 
 
@@ -216,7 +239,8 @@ def triage(issue: dict[str, Any], repo: str, model: str, body_limit: int) -> dic
     """Tier 1: cheap feasibility gate. Returns feasibility fields or None."""
     client = _client()
     result: TriageResult | None = _generate(
-        client, model, TRIAGE_SYSTEM, _issue_block(issue, body_limit), TriageResult, 700
+        client, model, TRIAGE_SYSTEM, _issue_block(issue, body_limit), TriageResult, 700,
+        stage="triage", timeout_ms=TRIAGE_TIMEOUT_MS,
     )
     if not result:
         return None
@@ -244,16 +268,37 @@ def is_feasible(triage_result: dict[str, Any]) -> bool:
 
 
 def blueprint(
-    issue: dict[str, Any], repo: str, comments: list[str], model: str, body_limit: int
+    issue: dict[str, Any],
+    repo: str,
+    comments: list[str],
+    model: str,
+    body_limit: int,
+    fallback_model: str | None = None,
 ) -> dict[str, Any] | None:
-    """Tier 2: full solution blueprint for a feasible issue. Returns fields or None."""
+    """Tier 2: full solution blueprint for a feasible issue. Returns fields or None.
+
+    If `model` stays overloaded through every retry, try `fallback_model` once
+    (3 attempts) — a plan from the lighter model beats no plan, and the record
+    notes which model wrote it.
+    """
     client = _client()
+    prompt = _issue_block(issue, body_limit, comments)
+    used = model
     result: Blueprint | None = _generate(
-        client, model, BLUEPRINT_SYSTEM, _issue_block(issue, body_limit, comments), Blueprint, 1400
+        client, model, BLUEPRINT_SYSTEM, prompt, Blueprint, 1400,
+        stage="blueprint", timeout_ms=BLUEPRINT_TIMEOUT_MS, attempts=3,
     )
+    if not result and fallback_model and fallback_model != model:
+        print(f"    [ai] falling back to {fallback_model} for #{issue['number']}")
+        used = fallback_model
+        result = _generate(
+            client, fallback_model, BLUEPRINT_SYSTEM, prompt, Blueprint, 1400,
+            stage="blueprint", timeout_ms=BLUEPRINT_TIMEOUT_MS, attempts=3,
+        )
     if not result:
         return None
     return {
+        "blueprint_model": used,
         "problem_summary": result.problem_summary,
         "root_cause_hypothesis": result.root_cause_hypothesis,
         "suggested_approach": result.suggested_approach,
