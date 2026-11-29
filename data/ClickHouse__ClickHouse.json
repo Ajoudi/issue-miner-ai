@@ -1,6 +1,6 @@
 {
   "repo": "ClickHouse/ClickHouse",
-  "generated_at": "2026-11-28T05:43:33.417820+00:00",
+  "generated_at": "2026-11-29T09:00:34.237414+00:00",
   "issues": {
     "80561": {
       "repo": "ClickHouse/ClickHouse",
@@ -17,38 +17,39 @@
       "updated_at": "2026-09-11T15:24:12Z",
       "need_score": 26.0,
       "feasibility": "medium",
-      "feasibility_reason": "The issue provides a clear description of the problem where ClickHouse's S3 metadata path normalization fails when an s3.endpoint config is returned by the Iceberg REST catalog /v1/config response. However, fixing this requires understanding ClickHouse's internal Iceberg REST catalog client and path resolution logic, which may touch complex storage or datalake integration subsystems.",
+      "feasibility_reason": "The issue describes a clear bug involving path normalization when S3 configuration from an Iceberg REST catalog /v1/config response includes custom endpoints or URL prefixes. A capable developer can locate the Iceberg catalog and S3 path resolution logic, but it requires understanding the Iceberg REST client implementation in the codebase and how configuration parameters like s3.endpoint affect path construction.",
       "self_contained": true,
       "needs_special_environment": false,
       "blockers": [],
       "estimated_effort": "half_day",
       "worth_solving": true,
       "flagged_injection": false,
-      "problem_summary": "When an Iceberg REST catalog returns an 's3.endpoint' config (e.g., pointing to MinIO), ClickHouse fails to recognize matching prefixes between data_location and metadata_location due to URI scheme/host differences. This causes the entire metadata_location to be appended to data_location, yielding an invalid object storage key with an embedded URI.",
-      "root_cause_hypothesis": "ClickHouse resolves relative Iceberg metadata paths using a naive string prefix check (`metadata_location.starts_with(data_location)`). When 's3.endpoint' is configured, data_location may be constructed with the HTTP/S endpoint prefix or normalized endpoint URL, while metadata_location retains an 's3://' scheme (or vice versa). Because string prefixes differ, the prefix is not stripped and metadata_location is treated as a relative path to data_location.",
-      "suggested_approach": "Normalize both data_location and metadata_location into standardized object storage paths (e.g., stripping URI schemes like 's3://', 'http://', 'https://' and endpoint hostnames/bucket names or parsing them into consistent bucket and key components) prior to calculating relative paths, or parse metadata_location using the object storage URI parser to extract the relative key directly.",
+      "blueprint_model": "gemini-flash-latest",
+      "problem_summary": "When Iceberg REST catalog returns an `s3.endpoint` configuration, ClickHouse fails to properly match and strip `data_location` from `metadata_location` due to differing URI schemes (e.g., `s3://` vs `http://`), causing the full metadata URI to be appended to the object store path.",
+      "root_cause_hypothesis": "ClickHouse's Iceberg catalog integration checks `if (metadata_location.starts_with(data_location))` to obtain a relative metadata path. When `s3.endpoint` is present, `data_location` may use the endpoint's HTTP/HTTPS URI or contain a different scheme/bucket prefix, whereas `metadata_location` retains the canonical `s3://` URI scheme (or vice-versa). Because the prefix check fails, ClickHouse treats the entire `metadata_location` as a relative path and appends it to the bucket/endpoint path.",
+      "suggested_approach": "Normalize both `metadata_location` and `data_location` before computing the relative path, or parse the locations as URIs/S3 paths to extract bucket and object keys separately instead of doing naive string prefix matching. Ensure bucket and key components are compared properly regardless of whether schemes are `s3://`, `http://`, or `https://`.",
       "likely_areas": [
-        "src/Storages/DataLakes/Iceberg/",
-        "src/Databases/DataLakes/Iceberg/",
         "src/Storages/StorageIceberg.cpp",
-        "src/IO/S3/URI.h",
-        "src/IO/S3/URI.cpp"
+        "src/Storages/ObjectStorage/StorageObjectStorage.cpp",
+        "src/Disks/ObjectStorages/S3/S3Common.cpp",
+        "src/Common/S3URI.h",
+        "src/Common/S3URI.cpp"
       ],
       "prerequisites": [
-        "Local ClickHouse build environment with S3 and Iceberg integration enabled",
-        "Docker environment to spin up MinIO and an Iceberg REST catalog (e.g. Apache Lakekeeper or Nessie) for reproduction and integration testing"
+        "Local ClickHouse development environment with C++20 compiler and CMake build toolchain",
+        "Docker/Docker Compose to run an Iceberg REST catalog (Lakekeeper or Nessie) and MinIO for reproducing the integration test scenario"
       ],
       "implementation_steps": [
-        "Locate the path resolution snippet where `metadata_location.starts_with(data_location)` is evaluated (likely within the Iceberg catalog or metadata handling code in `src/Storages/DataLakes/Iceberg/` or `src/Databases/DataLakes/`)",
-        "Analyze how `data_location` and `metadata_location` are constructed when 's3.endpoint' is parsed from the Iceberg REST `/v1/config` response",
-        "Implement URL/path normalization using ClickHouse's S3/URI utilities (e.g., `S3::URI`) to extract bucket and object key from both URLs regardless of whether scheme is `s3://`, `http://`, or `https://`",
-        "Update the prefix comparison logic to operate on the normalized key path or bucket/key pairs instead of raw strings",
-        "Add unit tests for path normalization covering `s3://` URLs against custom endpoints (`http://minio:9000/<bucket>/<path>`)",
-        "Add or update integration tests with MinIO and Iceberg REST catalog verifying that metadata and table contents can be queried without path duplication errors"
+        "Locate the snippet `if (metadata_location.starts_with(data_location))` in the Iceberg REST catalog / Iceberg storage engine integration code.",
+        "Implement or utilize existing URI parsing logic (such as ClickHouse's `S3URI` or standard URI parsing helpers) to parse both `data_location` and `metadata_location` into bucket and object key parts.",
+        "Handle mismatched URI schemes by comparing the bucket and key components rather than direct string prefix matching, or strip standard URI scheme prefixes (`s3://`, `http(s)://<endpoint>/<bucket>`) before doing prefix trimming.",
+        "Ensure edge cases are handled: trailing slashes, path-style access vs virtual-hosted-style access, and relative vs absolute metadata paths.",
+        "Write unit or functional integration tests reproducing the issue with an Iceberg REST catalog configured with an `s3.endpoint` (such as MinIO).",
+        "Run existing tests for Iceberg and S3 storages to avoid regressions across other catalog types (e.g. Hive, local Iceberg directories)."
       ],
       "confidence": "high",
       "first_seen": "2026-08-11T01:07:40.092772+00:00",
-      "processed_at": "2026-10-22T02:40:14.653329+00:00"
+      "processed_at": "2026-11-29T08:49:59.538826+00:00"
     },
     "76518": {
       "repo": "ClickHouse/ClickHouse",
@@ -111,41 +112,39 @@
       "updated_at": "2026-09-04T13:27:59Z",
       "need_score": 14.8,
       "feasibility": "medium",
-      "feasibility_reason": "The issue identifies a specific place where cancellation checks are missing during S3 read retries, but diagnosing network timeouts and integrating cancellation tokens into the third-party or internal S3 client retry loop can be tricky without breaking error handling.",
+      "feasibility_reason": "The issue clearly identifies the problem (inability to check query cancellation status during hanging S3 retries), but fixing it requires modifying network or S3 client integration code within a large C++ codebase to properly handle query cancellation signals during blocking I/O.",
       "self_contained": true,
       "needs_special_environment": false,
-      "blockers": [
-        "S3 retry logic implementation details",
-        "Cancellation token propagation in network client loops"
-      ],
+      "blockers": [],
       "estimated_effort": "half_day",
       "worth_solving": true,
       "flagged_injection": false,
-      "problem_summary": "Queries querying broken or unresponsive S3 links hang during connection/retry attempts and cannot be cancelled or aborted via timeouts.",
-      "root_cause_hypothesis": "S3 reading and retry loops (e.g. in ReadBufferFromS3, S3 request retry callbacks, or S3 client initialization) execute blocking network calls synchronously without inspecting Context::checkTimeLimit() or query cancellation tokens between retry attempts.",
-      "suggested_approach": "Inject query cancellation checks into the S3 retry loops and ReadBufferFromS3 read/initialization paths, ensuring that when the client sends a cancel packet or when query timeouts expire, the S3 retry loop breaks immediately and raises an execution cancellation exception.",
+      "blueprint_model": "gemini-flash-latest",
+      "problem_summary": "Queries reading from S3 with broken or unreachable endpoints cannot be cancelled promptly because cancellation checks occur primarily between pipeline blocks rather than during I/O and retry operations.",
+      "root_cause_hypothesis": "When an S3 request fails or hangs, the underlying S3 reader / AWS SDK retry loop repeatedly attempts network requests or blocks on HTTP operations. Because query cancellation hooks (e.g., `isCancelled()`, `checkTimeLimit()`, or query execution context cancellation callbacks) are not checked inside the retry sleep/backoff loops or within the read buffer / S3Source reading step, the thread remains blocked until all retries or timeouts elapse.",
+      "suggested_approach": "Inject cancellation checks into the S3 client retry and read paths. Pass a cancellation callback or check the query execution context's cancellation status before and between retry attempts, and ensure asynchronous or abortable S3 requests can be cancelled upon receiving client cancellation signals.",
       "likely_areas": [
         "src/IO/S3/ReadBufferFromS3.cpp",
         "src/IO/S3/Client.cpp",
-        "src/IO/S3Common.cpp",
         "src/Storages/StorageS3.cpp",
-        "src/Interpreters/Context.cpp"
+        "src/Processors/Sources/S3Source.cpp",
+        "src/IO/S3Common.cpp"
       ],
       "prerequisites": [
-        "Ability to run and build ClickHouse with S3 storage support enabled",
-        "Understanding of ClickHouse query execution context, cancellation mechanisms (e.g., QueryStatus, isCancelled, checkTimeLimit), and AWS SDK / S3 retry mechanisms"
+        "Understand ClickHouse query pipeline cancellation model (Context, ProcessListElement, PipelineExecutor).",
+        "Understand ClickHouse S3 read buffer implementation (`ReadBufferFromS3`) and AWS C++ SDK client wrapper."
       ],
       "implementation_steps": [
-        "Identify where S3 requests are retried and where blocking connections are initiated during S3 read buffer creation (such as ReadBufferFromS3 and S3 client request handlers).",
-        "Expose or pass the query execution Context or its QueryStatus / cancellation token into the S3 reading buffers and retry strategy callbacks.",
-        "Hook into the retry callback / sleep interval before retrying S3 HTTP requests to verify whether the query has been cancelled or timed out (via isCancelled() or checkTimeLimit()).",
-        "If cancelled, interrupt retry sleeping, abort in-flight requests if possible, and throw an exception (e.g., DB::Exception with ErrorCodes::QUERY_WAS_CANCELLED).",
-        "Ensure S3Source or async pipeline reader handles the cancellation error gracefully and propagates the cancellation status to the query execution pipeline.",
-        "Add integration or unit tests simulating an unreachable S3 endpoint to verify that cancelling the query (Ctrl+C / client cancel packet) terminates the query quickly instead of waiting for full retry timeouts."
+        "Trace the code path executed when reading from an S3 source (`S3Source`, `StorageS3`, `ReadBufferFromS3`, and `ClientFactory`).",
+        "Identify where network retry loops occur (such as `ProfileEvents` retry handlers, AWS SDK custom retry strategies, or `ReadBufferFromS3::nextImpl` loop).",
+        "Introduce query cancellation checking into the retry backoff sleep intervals so that retry delays can be immediately interrupted if the query is cancelled or killed.",
+        "Ensure `ReadBufferFromS3` or `S3Source` periodically queries the cancellation token / context status or supports aborting in-flight HTTP requests via the AWS SDK client.",
+        "If applicable, adapt `S3Source` or its pipeline integration to support async cancellation or check cancellation status before starting new chunk/object reads.",
+        "Add functional tests or integration tests with mock/unresponsive S3 endpoints to verify that sending a cancel signal (Ctrl+C / KILL QUERY) terminates the query promptly without waiting for all retries."
       ],
       "confidence": "high",
       "first_seen": "2026-08-13T01:17:17.691618+00:00",
-      "processed_at": "2026-10-23T02:49:34.514279+00:00"
+      "processed_at": "2026-11-29T08:52:24.706294+00:00"
     },
     "58928": {
       "repo": "ClickHouse/ClickHouse",
@@ -297,39 +296,39 @@
       ],
       "reactions": 1,
       "created_at": "2024-06-13T20:44:25Z",
-      "updated_at": "2026-09-04T13:35:08Z",
+      "updated_at": "2026-11-18T16:28:08Z",
       "need_score": 14.8,
       "feasibility": "medium",
-      "feasibility_reason": "The issue involves a specific filesystem error during a DROP DATABASE due to extremely long file names when moving to metadata_dropped, which leaves the replicated database in a stuck DDL/ZooKeeper state. While the reproduction steps are clear, dealing with replicated database DDL queues and filesystem path length limits requires careful handling.",
+      "feasibility_reason": "The issue describes a precise failure mode involving filesystem path length limits when dropping a replicated database containing a table with an extremely long name. While reproducible steps are provided, fixing it requires understanding how ClickHouse handles database drop queues, metadata renaming, and path length limitations on filesystem operations, which can be somewhat complex across storage engines.",
       "self_contained": true,
       "needs_special_environment": false,
       "blockers": [],
       "estimated_effort": "half_day",
       "worth_solving": true,
       "flagged_injection": false,
-      "problem_summary": "Dropping a Replicated database containing a table with a long name fails with ENAMETOOLONG when ClickHouse renames metadata files into `metadata_dropped/`. This leaves the database's DDL worker stopped (`stop_flag = true`), rendering the database unusable and freezing the DDL queue even across restarts.",
-      "root_cause_hypothesis": "When moving metadata files of dropped tables to the `metadata_dropped/` directory, ClickHouse constructs a filename combining database name, table name, and UUID (`<db>.<table_name>.<uuid>.sql`). When the combined length exceeds the filesystem's `NAME_MAX` (typically 255 bytes), `std::filesystem::rename` throws an exception. In `DatabaseReplicated`, the drop database logic stops the DDL worker and sets `stop_flag = true` before/during execution, but does not recover or restart the DDL worker if dropping metadata or tables throws an unhandled exception.",
-      "suggested_approach": "1. Ensure filename lengths destined for `metadata_dropped/` never exceed `NAME_MAX` (255 bytes) by truncating the prefix or hashing excess characters while keeping the UUID and `.sql` suffix unique.\n2. In `DatabaseReplicated`, ensure proper exception safety during database drop / DDL queue execution so that the DDL worker is not left permanently stopped on failure or that failures can be properly unwound/reported without bricking the queue.",
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "A failed DROP DATABASE operation on a Replicated database engine leaves the database and its DDL worker in an unrecoverable, stuck state (often requiring manual intervention or service restart). When an exception occurs during the drop workflow, the DDL worker thread or replication state breaks, rendering subsequent operations impossible.",
+      "root_cause_hypothesis": "When DROP DATABASE encounters an error during execution (such as a failpoint or unexpected filesystem/Keeper error), the database replication structures, DDL worker state, or queue handling are not properly rolled back or cleaned up. The DDL worker stops or enters an invalid error state, leaving the database partially dropped or locked out, and upon retries, it attempts the same failing operation indefinitely.",
+      "suggested_approach": "Investigate the Replicated database dropping logic and DDL worker lifecycle management. Ensure that exceptions during DROP DATABASE either safely abort and clean up state without leaving the database corrupted/stuck, or handle transient/permanent errors in the DDL queue execution loop gracefully by either skipping poisoned log entries or ensuring robust error propagation and recovery.",
       "likely_areas": [
-        "src/Databases/DatabaseCatalog.cpp",
         "src/Databases/DatabaseReplicated.cpp",
-        "src/Databases/DatabaseReplicatedDDLWorker.cpp",
-        "src/Databases/DatabaseOnDisk.cpp"
+        "src/Databases/DatabaseReplicatedSettings.cpp",
+        "src/Interpreters/DDLWorker.cpp"
       ],
       "prerequisites": [
-        "A local ClickHouse build environment with Keeper / ZooKeeper enabled for integration testing",
-        "Understanding of ClickHouse `DatabaseCatalog` metadata management and `DatabaseReplicated` DDL queue processing"
+        "Familiarity with ClickHouse Replicated databases and ZooKeeper/Keeper coordination",
+        "Understanding of the DDL queue worker thread lifecycle and error handling"
       ],
       "implementation_steps": [
-        "Inspect the logic responsible for creating filenames in `metadata_dropped/` (typically in `DatabaseCatalog::removeTableFromCatalog` or `DatabaseOnDisk`).",
-        "Implement filename length sanitization for `metadata_dropped/`: if the constructed filename exceeds `NAME_MAX` (or 255 bytes), truncate the `database.table` component or replace the overflow with a hash while preserving the UUID and `.sql` extension.",
-        "Examine `DatabaseReplicated::dropDatabase` and `DDLWorker` execution: wrap the drop/removal operations so that if an unhandled exception occurs during drop execution, the DDL worker state / `stop_flag` is either restored or cleaned up safely instead of wedging the replication queue.",
-        "Verify behavior during DDL task execution: check why the DDL task gets stuck retrying indefinitely on unrecoverable filesystem errors, and verify if existing error-handling mechanisms (like marking the DDL task failed in Keeper) apply.",
-        "Add functional tests with long table names in a Replicated database verifying that `DROP DATABASE` succeeds without filesystem errors and does not stall subsequent DDL queries."
+        "Reproduce the issue locally using the described failpoint (`database_replicated_drop_before_removing_keeper_failed`) or a controlled exception during DROP DATABASE.",
+        "Examine `DatabaseReplicated::drop()` and how it interacts with the DDL queue and metadata removal when exceptions are thrown mid-execution.",
+        "Implement proper exception safety (RAII or try-catch blocks) in `DatabaseReplicated::drop()` to ensure that internal flags, DDL worker states, and Keeper nodes are either fully cleaned up or correctly rolled back instead of leaving the database in a half-dropped/broken state.",
+        "Improve the DDL queue worker error handling so that fatal or unrecoverable DDL entry failures do not permanently wedge the entire queue or leave the database unresponsive without an administrative recovery path.",
+        "Add integration or unit tests verifying that a failed DROP DATABASE can be retried or cleaned up properly without permanently locking the database engine or requiring a full server restart."
       ],
       "confidence": "high",
       "first_seen": "2026-09-06T02:10:54.873773+00:00",
-      "processed_at": "2026-10-25T02:33:24.111234+00:00"
+      "processed_at": "2026-11-29T09:00:34.237333+00:00"
     },
     "71793": {
       "repo": "ClickHouse/ClickHouse",
@@ -346,40 +345,41 @@
       "updated_at": "2026-09-11T15:43:59Z",
       "need_score": 14.8,
       "feasibility": "medium",
-      "feasibility_reason": "The issue involves mutations in ClickHouse failing when ephemeral columns are present due to missing column resolution during mutation planning. While reproducible, it requires understanding ClickHouse's internal mutation and storage subsystems.",
+      "feasibility_reason": "The issue involves mutations in ClickHouse failing when ephemeral columns are present due to missing column resolution during mutation planning. While reproducible, it requires understanding ClickHouse's internal mutation and block processing architecture.",
       "self_contained": true,
       "needs_special_environment": false,
       "blockers": [
-        "Deep familiarity with ClickHouse mutation analysis and column handling for ephemeral/materialized columns is required."
+        "Deep familiarity with ClickHouse mutation execution pipeline and column analysis"
       ],
       "estimated_effort": "half_day",
       "worth_solving": true,
       "flagged_injection": false,
-      "problem_summary": "Executing a lightweight DELETE on a table containing a MATERIALIZED column that depends on an EPHEMERAL column fails with an UNKNOWN_IDENTIFIER error ('Missing columns: <ephemeral_col>'), even when the DELETE WHERE condition does not reference either column.",
-      "root_cause_hypothesis": "During lightweight DELETE planning or mutation expression construction, ClickHouse attempts to calculate or validate expressions for all default/materialized columns or collects required columns for mutation actions without filtering out materialized columns that do not need to be updated during lightweight delete. Because lightweight delete only writes row masks (_row_exists) or recalculates specific mutation targets, evaluating expressions depending on non-stored EPHEMERAL columns fails when those columns are absent in the storage/reading pipeline.",
-      "suggested_approach": "Identify the pipeline setup for lightweight DELETE (and mutations handling row masks) and ensure that MATERIALIZED column expressions depending on EPHEMERAL columns are not evaluated or added to required columns when performing operations that do not modify or recompute those MATERIALIZED columns.",
+      "blueprint_model": "gemini-flash-latest",
+      "problem_summary": "Executing a lightweight DELETE on a table containing a MATERIALIZED column that depends on an EPHEMERAL column fails with an UNKNOWN_IDENTIFIER error for the EPHEMERAL column, even when the deletion condition does not reference it.",
+      "root_cause_hypothesis": "Lightweight delete (`DELETE FROM ... WHERE ...`) prepares or analyzes column calculation expressions or mutation steps including default/materialized expressions. When building the execution pipeline or determining column dependencies, the query interpreter attempts to resolve the expression for the MATERIALIZED column (which references the EPHEMERAL column). Because EPHEMERAL columns are not physically stored in parts and cannot be read, attempting to include or evaluate the MATERIALIZED column's expression without providing the EPHEMERAL column causes the expression analysis to fail with `Missing columns: <ephemeral_col>`.",
+      "suggested_approach": "Ensure that lightweight delete only reads and evaluates columns strictly needed for computing the predicate and the row mask (such as `_row_exists` and columns in the `WHERE` clause). Skip calculating or validating unrelated MATERIALIZED column expressions during lightweight delete, or filter out non-affected default/materialized calculations when constructing the lightweight delete mutation/action DAG.",
       "likely_areas": [
-        "src/Storages/MergeTree/MergeTreeDataSelectExecutor.cpp",
+        "src/Interpreters/InterpreterDeleteQuery.cpp",
         "src/Storages/MergeTree/MergeTreeData.cpp",
-        "src/Storages/MutationCommands.cpp",
-        "src/Interpreters/MutationsInterpreter.cpp",
-        "src/Interpreters/InterpreterDeleteQuery.cpp"
+        "src/Storages/MergeTree/MutationsInterpreter.cpp",
+        "src/Interpreters/MutationsAndDropPartsChecker.cpp",
+        "src/Storages/StorageMergeTree.cpp"
       ],
       "prerequisites": [
-        "Working ClickHouse development environment with C++20 and CMake build toolchain.",
-        "Ability to run stateless functional tests (e.g., using ./runner or clickhouse-test)."
+        "Working ClickHouse C++ development environment with CMake and Ninja.",
+        "Understanding of lightweight delete execution flow (InterpreterDeleteQuery, `_row_exists`), mutation pipeline construction, and column calculation actions (MATERIALIZED vs EPHEMERAL)."
       ],
       "implementation_steps": [
-        "Reproduce the issue locally using clickhouse-client or a stateless test with a MergeTree table having a MATERIALIZED column depending on an EPHEMERAL column, followed by a DELETE statement.",
-        "Trace the execution stack in InterpreterDeleteQuery and MutationsInterpreter (specifically when preparing the mutation steps and analyzing required columns).",
-        "Inspect where expressions for MATERIALIZED columns are gathered (e.g., in MutationsInterpreter or MergeTreeData::getExpressionsForDelayedDefaults / getColumnsForUpdate) and verify whether lightweight delete mistakenly includes re-materialization of columns that are not part of the update.",
-        "Adjust the column requirement resolution or mutation DAG builder so that MATERIALIZED columns (and transitively their referenced EPHEMERAL dependencies) are excluded from the required source columns for lightweight DELETE operations.",
-        "Verify that regular `ALTER TABLE ... UPDATE/MATERIALIZE COLUMN` statements referencing EPHEMERAL columns still handle errors or re-evaluations appropriately.",
-        "Add a functional stateless test case under tests/queries/0_stateless/ covering DELETE on tables with MATERIALIZED columns dependent on EPHEMERAL columns."
+        "Reproduce the issue locally with a functional test using a MergeTree table containing a MATERIALIZED column computed from an EPHEMERAL column and executing a `DELETE FROM ... WHERE ...` statement.",
+        "Trace the execution stack of `DELETE FROM` in `InterpreterDeleteQuery.cpp` and `MutationsInterpreter.cpp` to pinpoint where the MATERIALIZED column expression is being evaluated or added to required expressions.",
+        "Identify where required columns for the lightweight delete mutation are collected, and adjust the logic so that MATERIALIZED columns (and by extension their dependent EPHEMERAL columns) are excluded unless they are actually required by the WHERE clause or mutation filter.",
+        "Verify that the mutation metadata / DAG generation does not mistakenly treat the delete operation as a general mutation that rewrites or recalculates materialized columns.",
+        "Run existing lightweight delete and mutation test suites (e.g., `02479_lightweight_delete*`, `01683_ephemeral_columns*`) to ensure no regressions.",
+        "Add a new regression test in `tests/queries/0_stateless/` verifying that `DELETE FROM table WHERE ...` works on tables with MATERIALIZED columns dependent on EPHEMERAL columns."
       ],
       "confidence": "high",
       "first_seen": "2026-09-12T02:21:46.544055+00:00",
-      "processed_at": "2026-10-22T02:40:32.342284+00:00"
+      "processed_at": "2026-11-29T09:00:02.875460+00:00"
     },
     "11942": {
       "repo": "ClickHouse/ClickHouse",
@@ -397,36 +397,40 @@
       "updated_at": "2026-09-11T18:08:19Z",
       "need_score": 14.8,
       "feasibility": "medium",
-      "feasibility_reason": "The issue involves configuration reloading and persistence for profiles (likely ClickHouse users/profiles configuration handling), which might span server startup initialization logic versus runtime configuration updates. A capable developer could trace where `allow_ddl` is initialized and reloaded, but it touches core server startup subsystems.",
+      "feasibility_reason": "The issue involves configuration loading inconsistencies during server restart for user profiles (specifically allow_ddl). While a reproduction gist is provided, tracing how profiles and settings are initialized upon server startup versus runtime reload requires familiarity with ClickHouse's server startup and user manager subsystems.",
       "self_contained": true,
       "needs_special_environment": false,
-      "blockers": [],
+      "blockers": [
+        "Understanding the differences between runtime configuration reload and initial server startup parsing for profiles."
+      ],
       "estimated_effort": "half_day",
       "worth_solving": true,
       "flagged_injection": false,
-      "problem_summary": "Setting allow_ddl to 0 in the default profile causes DDL queries (especially ON CLUSTER queries or server-side DDL execution) to fail across all profiles after a server restart, even if an explicit profile has allow_ddl set to 1.",
-      "root_cause_hypothesis": "The global/system context and internal background execution threads (such as DDLWorker executing ON CLUSTER queries or server initialization tasks) inherit settings from the default profile specified in config.xml (<default_profile>default</default_profile>). When allow_ddl is 0 in the default profile, internal DDL tasks executed by system background threads run with allow_ddl = 0 and fail.",
-      "suggested_approach": "Ensure that system contexts and internal background workers (specifically DDLWorker and internal cluster task execution) explicitly enforce or bypass `allow_ddl` checks (e.g., setting allow_ddl = 1 or using a privileged internal context) so that restricting user-facing default profiles does not break internal DDL processing across server restarts.",
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "The allow_ddl setting for user profiles behaves inconsistently after a server restart when using ON CLUSTER queries or certain profile configurations, causing DDL queries to fail unexpectedly.",
+      "root_cause_hypothesis": "Asynchronous threads executing background or distributed DDL tasks (such as ON CLUSTER queries) fall back to the system/default profile settings rather than properly preserving the session or user-level context, or profile settings are initialized incorrectly during server startup relative to dynamic reloads.",
+      "suggested_approach": "Investigate how profiles are loaded and assigned during server startup versus runtime configuration reloads, particularly for asynchronous background tasks or ON CLUSTER query execution contexts. Ensure that the correct user profile settings (like allow_ddl) are consistently applied both before and after server restarts.",
       "likely_areas": [
-        "src/Interpreters/DDLWorker.cpp",
-        "src/Interpreters/InterpreterCreateQuery.cpp",
-        "src/Interpreters/Context.cpp",
-        "src/Server/Server.cpp"
+        "dbms/src/Interpreters/Context.cpp",
+        "dbms/src/Access/",
+        "dbms/src/Interpreters/InterpreterDropQuery.cpp",
+        "dbms/src/Interpreters/InterpreterCreateQuery.cpp"
       ],
       "prerequisites": [
-        "A local ClickHouse build environment with CMake, Ninja, and a C++20 compiler.",
-        "A functional ZooKeeper/Keeper cluster configuration to test distributed DDL (ON CLUSTER)."
+        "Familiarity with ClickHouse user profiles and settings handling",
+        "Understanding of asynchronous execution contexts for ON CLUSTER DDL queries",
+        "Ability to run and debug ClickHouse integration/reproduction scripts"
       ],
       "implementation_steps": [
-        "Reproduce the issue by starting ClickHouse with default profile having `<allow_ddl>0</allow_ddl>` and a custom profile having `<allow_ddl>1</allow_ddl>`, executing a DDL query (particularly with `ON CLUSTER`), and restarting the server.",
-        "Inspect `DDLWorker` context initialization to determine what profile or settings are inherited when creating query contexts for executing distributed DDL tasks.",
-        "Modify `DDLWorker::processTask` or the context creation logic for internal/distributed query execution to explicitly enable `allow_ddl = 1` in the query context used for executing cluster tasks.",
-        "Verify whether any other internal server startup procedures or system queries incorrectly depend on the default profile's `allow_ddl` setting.",
-        "Write an integration/functional test verifying that DDL operations (including `ON CLUSTER`) succeed under a privileged profile when the default profile has `allow_ddl = 0` both before and after server restarts."
+        "Reproduce the issue locally using the provided demo script or a minimized test case.",
+        "Trace where `allow_ddl` is evaluated during regular query execution versus asynchronous/ON CLUSTER execution threads.",
+        "Examine server initialization logic to see how profiles are bound to default/system contexts upon startup compared to runtime reloads.",
+        "Modify the context propagation for asynchronous DDL operations to ensure user/profile settings like `allow_ddl` are correctly inherited or explicitly set.",
+        "Add a regression test verifying that allow_ddl behavior remains identical before and after server restart."
       ],
-      "confidence": "high",
+      "confidence": "medium",
       "first_seen": "2026-09-19T02:27:12.673698+00:00",
-      "processed_at": "2026-10-22T02:40:24.092108+00:00"
+      "processed_at": "2026-11-29T08:53:05.863455+00:00"
     }
   }
 }

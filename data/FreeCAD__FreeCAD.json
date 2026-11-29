@@ -1,6 +1,6 @@
 {
   "repo": "FreeCAD/FreeCAD",
-  "generated_at": "2026-11-28T05:44:51.873187+00:00",
+  "generated_at": "2026-11-29T09:05:38.262523+00:00",
   "issues": {
     "24238": {
       "repo": "FreeCAD/FreeCAD",
@@ -273,38 +273,37 @@
       "updated_at": "2026-08-27T18:40:33Z",
       "need_score": 21.6,
       "feasibility": "high",
-      "feasibility_reason": "The issue describes a clear UI behavior change for copying App::Link objects, labeled as a 'Good first issue' and tagged for a Hackathon. It points to a specific dialog where sources are preselected, and outlines the desired change (only the link should be copied, pointing to the original source).",
+      "feasibility_reason": "The issue describes a clear UI behavior change during the copy/duplicate operation for App::Link objects, labeled as a good first issue and pointing to a specific dialog where sources are preselected.",
       "self_contained": true,
       "needs_special_environment": false,
       "blockers": [],
       "estimated_effort": "half_day",
       "worth_solving": true,
       "flagged_injection": false,
-      "problem_summary": "When copying or duplicating objects containing App::Link instances in FreeCAD, the copy dependency selection dialog pre-selects (checks) the link's source objects by default, which can unintentionally duplicate referenced external objects rather than creating a new link pointing to the original source.",
-      "root_cause_hypothesis": "The dependency resolution logic used when preparing the copy dialog (such as querying `getOutList()` or dependency graphs in GUI copy commands) treats `App::Link`'s target/source (`LinkedObject`) as a regular dependency and checks all dependencies by default, without distinguishing between structural sub-objects and referenced link targets.",
-      "suggested_approach": "Adjust the copy/duplicate dialog initialization logic so that objects referenced by `App::Link` (via `LinkedObject` or equivalent link properties) are not checked by default when populating the dependency tree, or teach the dependency pre-selection algorithm to exclude referenced link sources from the initial checked state while still allowing users to manually check them if desired.",
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "When duplicating App::Link objects (and potentially clones), the copy dialog currently preselects the link sources by default. This causes users to inadvertently duplicate external dependencies or source objects when they only want to duplicate the link itself pointing to the existing source.",
+      "root_cause_hypothesis": "The copy/duplication dialog logic inspects dependencies and subtrees, incorrectly defaulting to preselecting the linked source objects (`App::Link` target objects or clone originals) rather than solely the link itself.",
+      "suggested_approach": "Modify the copy dialog preselection logic for `App::Link` (and related link/clone types) so that when an `App::Link` is copied, the link source objects are not automatically preselected in the duplication list. The new link should point to the existing source objects instead.",
       "likely_areas": [
-        "src/Gui/DlgTreeWidget.cpp",
-        "src/Gui/DlgTreeWidget.h",
-        "src/Gui/CommandDoc.cpp",
-        "src/Gui/Application.cpp",
-        "src/App/Link.cpp"
+        "src/App/Link.cpp",
+        "src/Mod/Part",
+        "src/Gui/Commandérant",
+        "src/Gui/DocumentObjectItem.cpp"
       ],
       "prerequisites": [
-        "Working FreeCAD development environment and build setup (CMake, C++17, Qt6/Qt5)",
-        "Familiarity with FreeCAD's document object tree, `App::Link`, and GUI copy/paste/duplicate workflows"
+        "Familiarity with FreeCAD's document object model, specifically App::Link and document copy/paste operations",
+        "C++ development environment set up to build FreeCAD"
       ],
       "implementation_steps": [
-        "Trace the copy/duplicate command in FreeCAD (e.g. `StdCmdCopy` or duplicate action in `src/Gui/CommandDoc.cpp` and `DlgTreeWidget`) to identify where the dependency list is collected and where item check states are initially set.",
-        "Inspect how `App::Link` and its source (`LinkedObject`) are identified among the dependencies of selected objects.",
-        "Modify the dependency tree initialization logic so that when an `App::Link` is being copied, its linked source object (`LinkedObject`) is either unchecked by default or not marked as a mandatory dependency.",
-        "Ensure that if an assembly or container (such as `App::Part`) contains links and the assembly is copied, the links remain checked while their external link sources remain unchecked by default.",
-        "Verify that copying only the link correctly reproduces a link object that still points to the original link source upon paste/duplication.",
-        "Test edge cases: copying a link whose source is explicitly also in the initial user selection (in this case the source should remain checked because the user explicitly selected it), nested links, and link groups."
+        "Locate the code responsible for handling the duplication/copy dialog and determining dependency preselection for App::Link objects.",
+        "Examine how App::Link flags or copy behaviors dictate whether linked objects are included in the subtree copy list.",
+        "Update the copy preselection filter or default state so that App::Link source objects are excluded from the preselected items list when a link is copied.",
+        "Write or update unit tests covering the copy behavior of App::Link to ensure the link copies successfully without duplicating its linked source.",
+        "Build and test manually in the GUI to verify that copying an App::Link or assembly containing links no longer preselects external/source dependencies."
       ],
-      "confidence": "high",
+      "confidence": "medium",
       "first_seen": "2026-10-08T03:52:12.679412+00:00",
-      "processed_at": "2026-10-25T02:34:23.222699+00:00"
+      "processed_at": "2026-11-29T09:05:32.326202+00:00"
     },
     "32557": {
       "repo": "FreeCAD/FreeCAD",

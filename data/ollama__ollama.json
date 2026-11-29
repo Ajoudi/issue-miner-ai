@@ -1,6 +1,6 @@
 {
   "repo": "ollama/ollama",
-  "generated_at": "2026-11-29T02:53:35.842493+00:00",
+  "generated_at": "2026-11-29T08:36:14.614703+00:00",
   "issues": {
     "14233": {
       "repo": "ollama/ollama",
@@ -61,37 +61,36 @@
       "updated_at": "2026-06-09T04:42:30Z",
       "need_score": 54.8,
       "feasibility": "high",
-      "feasibility_reason": "The issue is a metadata bug where specific model tags are incorrectly configured or labeled regarding their OS restrictions on the server/registry side, or the client handling of MLX/macOS requirements. Fixing model manifest requirements or catalog labels is straightforward.",
+      "feasibility_reason": "The issue is a straightforward metadata or tagging bug where specific model definitions incorrectly enforce macOS requirements or are mislabeled, preventing Linux users from pulling them or indicating the wrong platform compatibility.",
       "self_contained": true,
       "needs_special_environment": false,
       "blockers": [],
       "estimated_effort": "under_1h",
       "worth_solving": true,
       "flagged_injection": false,
-      "problem_summary": "Users on Linux cannot pull certain GGUF/non-MLX model variants (e.g., qwen3.5/3.6, gemma4), failing with '412: this model requires macOS'.",
-      "root_cause_hypothesis": "The Ollama registry checks client platform requirements against the model manifest metadata. The affected model tags were either incorrectly published with macOS/darwin OS constraints in their manifest, or the registry's compatibility validation / MLX detection heuristics erroneously classified standard GGUF weights as macOS-only MLX models.",
-      "suggested_approach": "Investigate model manifest publishing pipelines and registry validation rules. Ensure non-MLX GGUF models are not tagged with darwin-exclusive platform requirements, and verify Ollama client/server platform header reporting when requesting manifests.",
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "Certain models (such as qwen3.5:35b-a3b-coding-bf16, qwen3.6:35b-a3b-coding-bf16, and certain gemma4 variants) incorrectly throw 'this model requires macOS' errors on non-macOS platforms like Linux because they are mislabeled or incorrectly associated with macOS-only requirements in the backend model definitions or metadata registry.",
+      "root_cause_hypothesis": "Model platform filtering or compatibility mapping logic in the server backend incorrectly flags non-MLX or cross-platform GGUF/quantized models as requiring macOS due to incorrect tags, architecture definitions, or filters in the model registry or model loading handlers.",
+      "suggested_approach": "Locate the model registry metadata or platform constraint checking logic where models requiring macOS are validated, correct the metadata entries for the affected model identifiers to remove the strict macOS requirement if they are intended to be multiplatform, or adjust the tag parsing/matching logic.",
       "likely_areas": [
-        "server/manifest.go",
-        "server/download.go",
-        "registry/manifest publishing pipelines or backend model catalog metadata",
-        "cmd/cmd.go (pull request headers and platform attributes)"
+        "server/",
+        "api/",
+        "llm/"
       ],
       "prerequisites": [
-        "Access to model registry metadata or manifest publishing tooling",
-        "Environment with Linux and macOS to test manifest pull requests across platforms"
+        "Go development environment",
+        "Access to the repository's model metadata and manifest validation code"
       ],
       "implementation_steps": [
-        "Inspect the manifest payloads returned by the registry for the reported tags (e.g., `qwen3.6:35b-a3b-coding-bf16`, `qwen3.6:27b-coding-nvfp4`) to check the `os` and `architecture` fields and layer annotations.",
-        "Verify whether the 412 response is generated server-side by the registry due to manifest OS restrictions or client-side platform validation.",
-        "If caused by model registry / catalog ingestion: update the publishing script/pipeline that converts and tags GGUF models so that non-MLX models omit the `os: darwin` restriction.",
-        "If caused by Ollama client/server compatibility checks or platform headers: update the pull logic in `server/manifest.go` or `server/download.go` to ensure platform restrictions are only enforced when models genuinely depend on macOS-exclusive frameworks (like MLX).",
-        "Re-tag/re-publish the affected model manifests without the restrictive macOS precondition.",
-        "Add regression tests verifying that GGUF quantization formats (nvfp4, mxfp8, bf16) can be queried and pulled on Linux and Windows platforms."
+        "Search the codebase for the error string 'this model requires macOS' to locate the validation check.",
+        "Inspect the model metadata registry or architecture definitions where compatibility constraints are assigned to specific model families or tags.",
+        "Update the entries for qwen, gemma, and related affected models to remove the incorrect macOS-only platform constraint.",
+        "Add unit or integration tests verifying that these models can be pulled and loaded successfully on Linux and other non-macOS operating systems.",
+        "Submit a pull request with the metadata and validation fixes."
       ],
       "confidence": "high",
       "first_seen": "2026-08-07T02:12:37.778074+00:00",
-      "processed_at": "2026-10-07T03:29:06.532601+00:00"
+      "processed_at": "2026-11-29T08:36:14.614612+00:00"
     },
     "2475": {
       "repo": "ollama/ollama",
