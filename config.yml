@@ -26,7 +26,13 @@ settings:
   issue_body_char_limit: 4000   # blueprint stage body truncation
   triage_body_char_limit: 1200  # triage stage body truncation (cheaper — fits more in free tier)
   max_comments_per_issue: 3
-  reprocess_after_days: 14      # re-run only if the issue changed or is older than this
+  # Re-blueprint an issue when it changes upstream, or after this many days even
+  # if unchanged. Was 14 — but unchanged refreshes used 8 of 9 blueprint calls on
+  # 2026-11-29 for near-identical output, so refresh rarely.
+  reprocess_after_days: 45
+  # Reuse a triage verdict (incl. rejections) while the issue is unchanged upstream,
+  # up to this many days. Rejected issues used to be re-triaged every single run.
+  triage_cache_days: 30
   prune_closed_issues: true     # mark now-closed issues resolved + hide them from the site
 
   # Global safety valves — quota can't be blown even if something misbehaves.
