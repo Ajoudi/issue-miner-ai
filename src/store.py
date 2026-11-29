@@ -73,6 +73,50 @@ def prune_resolved(store: dict[str, Any], repo: str, check_state) -> int:
     return newly
 
 
+# --------------------------------------------------------------------------- #
+# Triage verdict cache
+#
+# Every triaged issue's verdict is remembered — crucially the REJECTED ones,
+# which previously weren't stored anywhere and so were re-sent to Gemini every
+# single day (~80% of all calls). A cached verdict is reused while the issue is
+# unchanged upstream (same updated_at) and the verdict is younger than
+# `max_age_days`; any upstream activity invalidates it automatically.
+# Lives under store["triage"], separate from store["issues"], so the site
+# generator (which only reads "issues") is unaffected.
+# --------------------------------------------------------------------------- #
+def _age_days(iso: str | None) -> float:
+    if not iso:
+        return float("inf")
+    dt = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    return (datetime.now(timezone.utc) - dt).total_seconds() / 86400.0
+
+
+def cached_triage(store: dict[str, Any], issue: dict[str, Any], max_age_days: int) -> dict[str, Any] | None:
+    entry = store.get("triage", {}).get(str(issue["number"]))
+    if not entry or entry.get("updated_at") != issue.get("updated_at"):
+        return None
+    if _age_days(entry.get("triaged_at")) >= max_age_days:
+        return None
+    return entry["verdict"]
+
+
+def remember_triage(store: dict[str, Any], issue: dict[str, Any], verdict: dict[str, Any]) -> None:
+    store.setdefault("triage", {})[str(issue["number"])] = {
+        "updated_at": issue.get("updated_at"),
+        "triaged_at": datetime.now(timezone.utc).isoformat(),
+        "verdict": verdict,
+    }
+
+
+def expire_triage(store: dict[str, Any], max_age_days: int) -> int:
+    """Drop verdicts too old to be reused, so the cache can't grow forever."""
+    cache = store.get("triage", {})
+    old = [k for k, v in cache.items() if _age_days(v.get("triaged_at")) >= max_age_days]
+    for k in old:
+        del cache[k]
+    return len(old)
+
+
 def save(store: dict[str, Any]) -> None:
     DATA_DIR.mkdir(exist_ok=True)
     store["generated_at"] = datetime.now(timezone.utc).isoformat()

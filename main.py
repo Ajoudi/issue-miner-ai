@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import sys
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import yaml
@@ -76,27 +76,51 @@ def _process_repo(repo_cfg: dict, s: dict, exclude: list[str], budget: Budget) -
 
 
 def _mine(repo_cfg: dict, repo: str, st: dict, shortlist: list[dict], s: dict, budget: Budget) -> None:
-    feasible: list[tuple[dict, dict]] = []  # (issue, triage) awaiting blueprint
-    skipped = 0
+    cache_days = s.get("triage_cache_days", 30)
+    store.expire_triage(st, cache_days)
 
-    # Tier 1: triage top-by-need candidates until we have enough feasible ones.
+    feasible: list[tuple[dict, dict]] = []  # (issue, triage) awaiting blueprint
+    to_triage: list[dict] = []
+    skipped = cached = 0
+
+    # Tier 1a: sort the shortlist into "already handled", "verdict cached", and
+    # "needs a fresh triage" — no Gemini calls yet.
     for issue in shortlist:
-        if len(feasible) >= s["blueprint_top_n"]:
-            break
         if not store.needs_processing(st, issue, s["reprocess_after_days"]):
-            skipped += 1
+            skipped += 1                       # has a fresh blueprint already
             continue
-        if budget.triage_left <= 0 or budget.out_of_time():
-            print("  [budget] triage cap or time limit reached")
-            break
-        budget.triage_left -= 1
-        tri = ai_engine.triage(issue, repo, s["triage_model"], s["triage_body_char_limit"])
-        if not tri:
+        tri = store.cached_triage(st, issue, cache_days)
+        if tri is not None:
+            cached += 1                        # unchanged since last verdict: free
+            if ai_engine.is_feasible(tri):
+                feasible.append((issue, tri))  # e.g. its blueprint failed last time
             continue
-        verdict = "✓feasible" if ai_engine.is_feasible(tri) else "✗gated"
-        print(f"    triage #{issue['number']}: {tri['feasibility']} {verdict} — {tri['feasibility_reason'][:60]}")
-        if ai_engine.is_feasible(tri):
-            feasible.append((issue, tri))
+        to_triage.append(issue)
+
+    # Tier 1b: one batched Gemini call for everything that needs a fresh verdict.
+    if to_triage and budget.out_of_time():
+        print("  [budget] time limit reached — skipping triage")
+        to_triage = []
+    take = to_triage[: max(budget.triage_left, 0)]
+    if len(take) < len(to_triage):
+        print(f"  [budget] triage cap reached — {len(to_triage) - len(take)} issue(s) left for next run")
+    if take:
+        budget.triage_left -= len(take)
+        verdicts = ai_engine.triage_many(take, repo, s["triage_model"], s["triage_body_char_limit"])
+        for issue in take:
+            tri = verdicts.get(issue["number"])
+            if not tri:
+                continue
+            store.remember_triage(st, issue, tri)
+            verdict = "✓feasible" if ai_engine.is_feasible(tri) else "✗gated"
+            print(f"    triage #{issue['number']}: {tri['feasibility']} {verdict} — {tri['feasibility_reason'][:60]}")
+            if ai_engine.is_feasible(tri):
+                feasible.append((issue, tri))
+
+    # Highest need first, capped — same contract as before.
+    feasible.sort(key=lambda p: p[0].get("_score", 0), reverse=True)
+    feasible = feasible[: s["blueprint_top_n"]]
+    print(f"  triage: {len(take)} fresh, {cached} cached, {skipped} already blueprinted")
 
     # Tier 2: full blueprint for feasible survivors (already highest-need first).
     processed = 0
@@ -116,7 +140,7 @@ def _mine(repo_cfg: dict, repo: str, st: dict, shortlist: list[dict], s: dict, b
         processed += 1
         print(f"    ✓ blueprint #{issue['number']} ({tri['estimated_effort']}, {bp['blueprint_model']})")
 
-    print(f"  feasible {len(feasible)}, blueprinted {processed}, skipped {skipped} (unchanged)")
+    print(f"  feasible {len(feasible)}, blueprinted {processed}")
 
 
 def run(no_ai: bool = False) -> int:
@@ -141,7 +165,13 @@ def run(no_ai: bool = False) -> int:
         s["max_triage_calls_per_run"], s["max_blueprint_calls_per_run"], s.get("max_ai_minutes", 40)
     )
     exit_code = 0
-    for repo_cfg in cfg["repos"]:
+    # Rotate the starting repo daily: when the quota stop hits, it should cut off
+    # a different repo each day, not always the last ones in config.yml.
+    repos = cfg["repos"]
+    k = date.today().toordinal() % len(repos) if repos else 0
+    repos = repos[k:] + repos[:k]
+    print(f"repo order today: {', '.join(r['name'] for r in repos)}")
+    for repo_cfg in repos:
         try:
             _process_repo(repo_cfg, s, exclude, budget)
         except QuotaExceeded as e:
