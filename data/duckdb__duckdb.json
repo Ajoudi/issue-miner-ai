@@ -1,6 +1,6 @@
 {
   "repo": "duckdb/duckdb",
-  "generated_at": "2026-11-29T08:43:31.256033+00:00",
+  "generated_at": "2026-11-30T22:16:57.004520+00:00",
   "issues": {
     "13069": {
       "repo": "duckdb/duckdb",
@@ -11,40 +11,41 @@
         "reproduced"
       ],
       "reactions": 10,
+      "created_at": "2024-07-18T19:24:57Z",
       "updated_at": "2026-07-16T08:22:08Z",
       "need_score": 30.0,
-      "feasibility": "medium",
-      "feasibility_reason": "The issue involves query binder logic where prepared parameters are disallowed in CREATE VIEW statements. Fixing this requires understanding how the binder handles statements and whether views can support parameters or if parameters must be disallowed/bound differently at view creation time.",
+      "feasibility": "high",
+      "feasibility_reason": "Clear bug report with a minimal Python reproduction script showing that creating a view with prepared parameters fails with a BinderException whereas creating a table works.",
       "self_contained": true,
       "needs_special_environment": false,
-      "blockers": [
-        "Requires modifying core query binder logic in DuckDB C++/SQL parser."
-      ],
+      "blockers": [],
       "estimated_effort": "half_day",
       "worth_solving": true,
       "flagged_injection": false,
-      "problem_summary": "Creating a view using a prepared statement with parameters fails with a BinderException ('Unexpected prepared parameter. This type of statement can't be prepared!').",
-      "root_cause_hypothesis": "The expression binder or statement binder rejects parameter expressions (`ParameterExpression`) when binding DDL statements such as `CREATE VIEW`. DDL statements or parameter binder logic currently treat `CREATE VIEW` queries as non-preparable or disallow parameters during expression binding.",
-      "suggested_approach": "Allow prepared parameters in `CREATE VIEW` statements by allowing parameter binding during view definition binding. Replace parameter expressions in the inner query definition with their bound literal constant values (or evaluate/fold them) prior to persisting the view definition, ensuring the created view contains concrete query expressions.",
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "Creating a view with prepared parameters (e.g., CREATE VIEW test AS SELECT * FROM read_csv(?)) fails with a Binder Error stating that prepared parameters are not supported for this type of statement, whereas creating a table the same way succeeds.",
+      "root_cause_hypothesis": "The binder or statement parsing logic in DuckDB explicitly forbids or fails to handle prepared parameters within CREATE VIEW statements, likely treating view definitions as statements that cannot be parameterized during binding or planning, unlike CREATE TABLE AS SELECT statements.",
+      "suggested_approach": "Investigate the binder and statement preparation logic in DuckDB for CREATE VIEW statements. Allow prepared parameters in CREATE VIEW AS SELECT statements similarly to how they are permitted in CREATE TABLE AS SELECT statements.",
       "likely_areas": [
-        "src/planner/binder/statement/bind_create.cpp",
-        "src/planner/expression_binder.cpp",
-        "src/planner/binder.cpp",
-        "src/execution/expression_executor.cpp"
+        "src/binder",
+        "src/parser",
+        "src/planner"
       ],
       "prerequisites": [
-        "Ability to build DuckDB from source and run Python client unit tests",
-        "Familiarity with DuckDB AST binding, ExpressionBinder, and CreateViewInfo"
+        "C++ development environment",
+        "CMake",
+        "Python environment for testing the DuckDB Python client"
       ],
       "implementation_steps": [
-        "Locate the binder check that produces 'Unexpected prepared parameter. This type of statement can't be prepared!' (typically in `ExpressionBinder` or statement binding for `CreateStatement`).",
-        "Update `Binder::Bind(CreateStatement&)` or the view statement binding logic to permit parameter expressions when binding the view creation query.",
-        "Ensure that bound parameters are properly folded or substituted with their constant values in the AST / `CreateViewInfo` before the view definition is stored into the catalog.",
-        "Add SQL regression tests and Python tests for `CREATE VIEW ... AS ...` statements using prepared parameters (e.g. parameter in table functions like `read_csv(?)` or WHERE clauses)."
+        "Locate where binder errors for unexpected prepared parameters are raised (specifically 'Unexpected prepared parameter. This type of statement can't be prepared!').",
+        "Examine the binder logic for `CreateViewStatement` or related AST nodes to understand why parameters are rejected.",
+        "Compare the binding process of `CREATE TABLE AS SELECT` with `CREATE VIEW AS SELECT` to identify where parameter support diverges.",
+        "Modify the view creation binding code to accept and properly bind prepared parameters within the view's query expression.",
+        "Add a unit test in C++ and/or Python verifying that creating a view with prepared parameters succeeds and behaves as expected when queried."
       ],
       "confidence": "high",
-      "processed_at": "2026-08-08T01:02:53.421511+00:00",
-      "first_seen": "2026-08-08T01:02:53.421511+00:00"
+      "first_seen": "2026-08-08T01:02:53.421511+00:00",
+      "processed_at": "2026-11-30T22:10:46.515986+00:00"
     },
     "16785": {
       "repo": "duckdb/duckdb",
@@ -552,6 +553,260 @@
       "confidence": "high",
       "first_seen": "2026-11-29T08:43:31.255969+00:00",
       "processed_at": "2026-11-29T08:43:31.255969+00:00"
+    },
+    "57": {
+      "repo": "duckdb/duckdb",
+      "number": 57,
+      "title": "ALTER TABLE support for adding foreign key constraints",
+      "source_url": "https://github.com/duckdb/duckdb/issues/57",
+      "labels": [
+        "reproduced"
+      ],
+      "reactions": 18,
+      "created_at": "2018-12-06T07:21:37Z",
+      "updated_at": "2026-09-23T08:41:50Z",
+      "need_score": 44.4,
+      "feasibility": "medium",
+      "feasibility_reason": "Adding ALTER TABLE support for adding/dropping foreign key constraints requires extending the parser, catalog, and binder, which is moderately complex but self-contained within SQL planning/execution.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [
+        "Requires deep familiarity with DuckDB's DDL parsing and catalog modification code"
+      ],
+      "estimated_effort": "multi_day",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "The database engine lacks support for adding, dropping, and renaming named constraints (like FOREIGN KEY, UNIQUE, PRIMARY KEY) via ALTER TABLE statements.",
+      "root_cause_hypothesis": "The catalog lacks constraint catalog entries (similar to index catalog entries) and the parser/planner/execution engines do not handle ALTER TABLE ADD/DROP/RENAME CONSTRAINT statements.",
+      "suggested_approach": "Implement constraint catalog entries inheriting from StandardEntry, similar to index catalog entries. Reuse existing underlying index creation and storage mechanisms where constraints require indexes, and extend parser, binder, and execution logic to handle ALTER TABLE constraint modifications.",
+      "likely_areas": [
+        "src/parser/",
+        "src/binder/",
+        "src/catalog/",
+        "src/execution/"
+      ],
+      "prerequisites": [
+        "Familiarity with the codebase's parser and binder architecture",
+        "Understanding of catalog entry creation and storage mechanisms (e.g., index entries)"
+      ],
+      "implementation_steps": [
+        "Implement `ConstraintCatalogEntry` inheriting from `StandardEntry` to support named constraints with OIDs.",
+        "Extend the SQL parser to recognize `ALTER TABLE tbl ADD CONSTRAINT`, `DROP CONSTRAINT`, and `RENAME CONSTRAINT` statements.",
+        "Implement binder logic for the new ALTER TABLE constraint operations, reusing existing index creation logic for constraints that require indexes.",
+        "Update table catalog entries and storage layers to properly track and persist constraints.",
+        "Add comprehensive integration and unit tests covering addition, dropping, and renaming of constraints."
+      ],
+      "confidence": "high",
+      "first_seen": "2026-11-30T22:09:55.011865+00:00",
+      "processed_at": "2026-11-30T22:09:55.011865+00:00"
+    },
+    "22154": {
+      "repo": "duckdb/duckdb",
+      "number": 22154,
+      "title": "Reclaiming Space advice is not practical for in-memory COMPRESS workloads",
+      "source_url": "https://github.com/duckdb/duckdb/issues/22154",
+      "labels": [
+        "under review"
+      ],
+      "reactions": 3,
+      "created_at": "2026-04-19T14:30:07Z",
+      "updated_at": "2026-07-10T19:48:21Z",
+      "need_score": 18.4,
+      "feasibility": "medium",
+      "feasibility_reason": "Addresses complex internal storage and compression/checkpointing mechanics during database copying, requiring careful design changes to avoid decompressing everything into memory.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [
+        "Requires intricate knowledge of DuckDB storage, compression, and copy mechanisms"
+      ],
+      "estimated_effort": "multi_day",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "When performing a 'COPY FROM DATABASE' operation between databases where the destination is compressed (e.g., in-memory with COMPRESS), data from the source database is copied uncompressed first, requiring massive peak memory or temporary storage before a subsequent checkpoint compresses it back down.",
+      "root_cause_hypothesis": "The database copy mechanism processes blocks or rows by pulling them through an uncompressed intermediate representation into the target database without incrementally triggering compression per row group or block, deferring compression entirely until a explicit CHECKPOINT is issued.",
+      "suggested_approach": "Modify the database copy and table copy execution paths to respect destination compression settings incrementally or flush/checkpoint row groups as they are written, avoiding the need to hold the entire uncompressed dataset in memory/storage simultaneously.",
+      "likely_areas": [
+        "src/storage",
+        "src/catalog",
+        "src/execution",
+        "src/main"
+      ],
+      "prerequisites": [
+        "Familiarity with DuckDB storage architecture, checkpoints, and table copying logic.",
+        "Ability to run and debug DuckDB C++ and integration tests."
+      ],
+      "implementation_steps": [
+        "Locate the implementation of the COPY FROM DATABASE execution logic within the codebase.",
+        "Investigate how destination database options such as COMPRESS are passed and handled during bulk database copy operations.",
+        "Analyze why row groups are written uncompressed and whether incremental compression or localized checkpoints can be triggered during the copy loop.",
+        "Implement incremental flushing/checkpointing or direct compressed block streaming during database copy to prevent memory/storage blowup.",
+        "Add regression tests verifying peak memory or temporary storage remains low during 'COPY FROM DATABASE' into compressed in-memory databases."
+      ],
+      "confidence": "medium",
+      "first_seen": "2026-11-30T22:11:42.248979+00:00",
+      "processed_at": "2026-11-30T22:11:42.248979+00:00"
+    },
+    "15925": {
+      "repo": "duckdb/duckdb",
+      "number": 15925,
+      "title": "cannot interrupt a long running query from python",
+      "source_url": "https://github.com/duckdb/duckdb/issues/15925",
+      "labels": [
+        "under review"
+      ],
+      "reactions": 2,
+      "created_at": "2025-01-27T09:23:06Z",
+      "updated_at": "2026-11-21T01:56:12Z",
+      "need_score": 15.6,
+      "feasibility": "medium",
+      "feasibility_reason": "Thread interruption / query cancellation behavior across separate connections to an in-memory database from different Python threads. Can be tricky to diagnose due to GIL, thread safety, and signal handling.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [
+        "Concurrency and signal handling details across threads"
+      ],
+      "estimated_effort": "half_day",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "Users cannot successfully interrupt a long-running DuckDB query executing in a separate thread using the connection.interrupt() method from a different connection pointing to the same in-memory database.",
+      "root_cause_hypothesis": "The interrupt mechanism in DuckDB's native layer might not be properly propagating or checking cancellation flags across separate database connection instances or instances pointing to ':memory:db1' (which might actually be treated as separate isolated in-memory databases rather than a shared database depending on how the alias is handled, or the native interrupt handle isn't tied correctly to the running query execution context across distinct connection objects).",
+      "suggested_approach": "Investigate the implementation of connection.interrupt() in the C++ core and Python bindings. Ensure that an interrupt call on one connection can safely and correctly signal the query execution context of another connection sharing the same database instance, or clarify/fix how in-memory database sharing via connection strings handles interrupt signals.",
+      "likely_areas": [
+        "tools/python",
+        "src/main",
+        "src/include"
+      ],
+      "prerequisites": [
+        "C++ development environment",
+        "Python development environment",
+        "DuckDB build and test suite setup"
+      ],
+      "implementation_steps": [
+        "Reproduce the issue using a minimal C++ test or Python test script matching the user's report.",
+        "Inspect the implementation of Connection::Interrupt() in the core C++ codebase.",
+        "Trace how the query executor checks for interruption flags and whether connection-specific interrupt flags are isolated or shared correctly when multiple connections access the same database instance.",
+        "Modify the interrupt handling logic so that calling interrupt on a connection correctly notifies active query execution threads within the target database instance.",
+        "Add regression tests verifying that queries can be interrupted successfully across connections."
+      ],
+      "confidence": "medium",
+      "first_seen": "2026-11-30T22:16:57.004453+00:00",
+      "processed_at": "2026-11-30T22:16:57.004453+00:00"
+    }
+  },
+  "triage": {
+    "13217": {
+      "updated_at": "2026-06-10T09:44:29Z",
+      "triaged_at": "2026-11-30T22:05:22.467791+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Performance comparison involving cloud storage (Azure ADLS Gen2) and hive partitioning scan planning; lacks clear actionable bug report or reproduction without cloud credentials.",
+        "self_contained": false,
+        "needs_special_environment": true,
+        "blockers": [
+          "Requires access to Azure ADLS Gen2 storage",
+          "Performance optimization/investigation rather than a clear bug fix"
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "57": {
+      "updated_at": "2026-09-23T08:41:50Z",
+      "triaged_at": "2026-11-30T22:05:22.467814+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "Adding ALTER TABLE support for adding/dropping foreign key constraints requires extending the parser, catalog, and binder, which is moderately complex but self-contained within SQL planning/execution.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires deep familiarity with DuckDB's DDL parsing and catalog modification code"
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "13069": {
+      "updated_at": "2026-07-16T08:22:08Z",
+      "triaged_at": "2026-11-30T22:05:22.467821+00:00",
+      "verdict": {
+        "feasibility": "high",
+        "feasibility_reason": "Clear bug report with a minimal Python reproduction script showing that creating a view with prepared parameters fails with a BinderException whereas creating a table works.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [],
+        "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "25035": {
+      "updated_at": "2026-11-17T08:28:59Z",
+      "triaged_at": "2026-11-30T22:05:22.467824+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "An informational or announcement issue regarding company acquisition/news rather than an engineering task or bug fix.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Not a code issue"
+        ],
+        "estimated_effort": "under_1h",
+        "worth_solving": false,
+        "flagged_injection": false
+      }
+    },
+    "22154": {
+      "updated_at": "2026-07-10T19:48:21Z",
+      "triaged_at": "2026-11-30T22:05:22.467828+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "Addresses complex internal storage and compression/checkpointing mechanics during database copying, requiring careful design changes to avoid decompressing everything into memory.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires intricate knowledge of DuckDB storage, compression, and copy mechanisms"
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "16496": {
+      "updated_at": "2026-09-25T15:27:06Z",
+      "triaged_at": "2026-11-30T22:05:22.467832+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "Memory leak investigation during repeated DataFrame inserts in Python. Might involve C++ / Python boundary memory management or pandas/polars interfacing.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Needs profiling to pinpoint exact source of memory growth"
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "15925": {
+      "updated_at": "2026-11-21T01:56:12Z",
+      "triaged_at": "2026-11-30T22:05:22.467835+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "Thread interruption / query cancellation behavior across separate connections to an in-memory database from different Python threads. Can be tricky to diagnose due to GIL, thread safety, and signal handling.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [
+          "Concurrency and signal handling details across threads"
+        ],
+        "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
     }
   }
 }

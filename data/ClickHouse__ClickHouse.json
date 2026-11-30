@@ -1,6 +1,6 @@
 {
   "repo": "ClickHouse/ClickHouse",
-  "generated_at": "2026-11-29T09:00:34.237414+00:00",
+  "generated_at": "2026-11-30T22:17:52.353944+00:00",
   "issues": {
     "80561": {
       "repo": "ClickHouse/ClickHouse",
@@ -431,6 +431,88 @@
       "confidence": "medium",
       "first_seen": "2026-09-19T02:27:12.673698+00:00",
       "processed_at": "2026-11-29T08:53:05.863455+00:00"
+    }
+  },
+  "triage": {
+    "112531": {
+      "updated_at": "2026-09-11T14:00:09Z",
+      "triaged_at": "2026-11-30T22:17:05.394644+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "The issue involves a 17,500x performance regression on system tables with encrypted disks after an upgrade, lacking enough diagnostic profiling in the report to pinpoint the exact root cause without deep domain knowledge of disk abstractions and encryption layers.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires deep familiarity with ClickHouse disk encryption implementation",
+          "Performance regression debugging requires specific encrypted disk setup"
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "111802": {
+      "updated_at": "2026-09-12T08:52:37Z",
+      "triaged_at": "2026-11-30T22:17:05.394668+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Involves complex distributed consensus coordination between Keeper and local DDL worker state machine durability, requiring careful architectural changes to prevent silent data loss during power outages.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires architectural design for local catalog durability vs Keeper state synchronization",
+          "Subtle race conditions in DDLWorker task execution"
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "87707": {
+      "updated_at": "2026-09-11T14:54:11Z",
+      "triaged_at": "2026-11-30T22:17:05.394673+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "Hanging SHOW TABLES due to unhandled network/thrift timeouts in DataLake catalog. Needs proper timeout handling and cancellation, but tracking down all blocking network calls requires exploring external thrift bindings.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "External thrift/datalake catalog dependencies and network timeouts"
+        ],
+        "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "94546": {
+      "updated_at": "2026-10-29T16:45:52Z",
+      "triaged_at": "2026-11-30T22:17:05.394677+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "Incorrect query results involving Parquet v3 reader, chained CTEs, and limit clauses. Reproducible with a precise query snippet, but understanding the Parquet reader v3 internals and projection/filter pushdown requires significant codebase familiarity.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [
+          "Complex interaction between Parquet reader v3, CTEs, and limit pushdown optimizations"
+        ],
+        "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "87575": {
+      "updated_at": "2026-11-20T02:33:00Z",
+      "triaged_at": "2026-11-30T22:17:05.394716+00:00",
+      "verdict": {
+        "feasibility": "high",
+        "feasibility_reason": "Clear NotImplemented exception pointing directly to `SerializationAggregateFunction::deserializeBinaryBulk` failing when `rows_offset` is non-zero during lazy materialization. The method needs to be implemented or adjusted to support non-zero offsets.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [],
+        "estimated_effort": "under_1h",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
     }
   }
 }

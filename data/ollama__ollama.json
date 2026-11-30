@@ -1,6 +1,6 @@
 {
   "repo": "ollama/ollama",
-  "generated_at": "2026-11-29T08:36:14.614703+00:00",
+  "generated_at": "2026-11-30T22:03:12.768787+00:00",
   "issues": {
     "14233": {
       "repo": "ollama/ollama",
@@ -181,6 +181,283 @@
       "confidence": "high",
       "first_seen": "2026-10-04T03:33:31.567002+00:00",
       "processed_at": "2026-10-19T02:34:27.781116+00:00"
+    },
+    "13949": {
+      "repo": "ollama/ollama",
+      "number": 13949,
+      "title": "Ollama API Compatibility Issue with Claude Code / Anthropic CLI",
+      "source_url": "https://github.com/ollama/ollama/issues/13949",
+      "labels": [
+        "bug"
+      ],
+      "reactions": 3,
+      "created_at": "2026-01-28T03:35:38Z",
+      "updated_at": "2026-09-22T21:03:08Z",
+      "need_score": 20.4,
+      "feasibility": "medium",
+      "feasibility_reason": "API compatibility issue with third-party client (Claude Code CLI) sending unsupported beta endpoints, leading to server unresponsiveness. Needs investigation into router handling and middleware graceful degradation.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [],
+      "estimated_effort": "half_day",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "When interacting with Ollama's Anthropic-compatible API endpoint via Claude Code CLI, unsupported requests such as /v1/messages/count_tokens and concurrent/subsequent completion requests lead to resource exhaustion, escalating request latency, and eventually causing the server to hang or become completely unresponsive.",
+      "root_cause_hypothesis": "The Go/Gin HTTP server handlers or backend model runner coordination layer lacks proper request pooling, context cancellation handling, or mutex locks for handling concurrent streaming/non-streaming requests on the Anthropic compatibility routes, causing thread or runner deadlocks/starvation when clients send repeated unsupported requests followed by heavy completion loads.",
+      "suggested_approach": "Investigate the routing and request handling implementation for the Anthropic API compatibility layer in Ollama (specifically around routes.go and runner execution). Ensure proper resource cleanup, request timeout enforcement, and correct locking mechanisms on runner state so that unhandled endpoints or connection drops do not lock up the inference worker pool.",
+      "likely_areas": [
+        "server/routes.go",
+        "server/runner.go",
+        "api/"
+      ],
+      "prerequisites": [
+        "Go development environment installed",
+        "Docker or local Ollama build setup for testing",
+        "Claude Code CLI or a custom test script mocking Anthropic-compatible traffic (/v1/messages, /v1/messages/count_tokens)"
+      ],
+      "implementation_steps": [
+        "Inspect server/routes.go to identify how the Anthropic API routes (/v1/messages and sub-routes) are registered and handled in the Gin engine.",
+        "Examine how requests to unsupported sub-endpoints (like count_tokens) interact with middleware, request bodies, and backend runners to ensure they clean up connections properly without leaking resources.",
+        "Review runner.go locking mechanisms around completion requests to prevent deadlocks when a client disconnects or aborts a request abruptly.",
+        "Implement robust context cancellation and timeout policies on incoming requests to ensure hanging model runner sessions are automatically reclaimed and reset.",
+        "Add integration or unit tests simulating rapid bursts of mixed valid and invalid Anthropic-compatible requests to verify server resilience and prevent regressions."
+      ],
+      "confidence": "medium",
+      "first_seen": "2026-11-30T22:02:03.204275+00:00",
+      "processed_at": "2026-11-30T22:02:03.204275+00:00"
+    },
+    "12884": {
+      "repo": "ollama/ollama",
+      "number": 12884,
+      "title": "error parsing tool call ... raw=... err=invalid character ... after top-level value after request to gpt-oss via api/chat",
+      "source_url": "https://github.com/ollama/ollama/issues/12884",
+      "labels": [
+        "bug"
+      ],
+      "reactions": 3,
+      "created_at": "2025-10-31T12:46:37Z",
+      "updated_at": "2026-07-24T09:31:48Z",
+      "need_score": 17.4,
+      "feasibility": "medium",
+      "feasibility_reason": "Parsing error when handling tool calls via api/chat with specific models and formats. Needs investigation into the JSON stream parser or tool call parsing logic.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [],
+      "estimated_effort": "half_day",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "When making chat requests with tools enabled via the /api/chat endpoint, the model generates tool call arguments or outputs that fail JSON parsing (e.g. invalid character errors or unexpected end of JSON input), leading to an 'error parsing tool call' response.",
+      "root_cause_hypothesis": "The LLM output for tool arguments is either malformed (e.g. invalid JSON syntax like unescaped strings, trailing characters, or missing closing braces) or the internal tool call parser expects valid JSON for arguments but receives raw text/fragments, and lacks robust fallback or recovery logic.",
+      "suggested_approach": "Locate the tool call parsing logic in the backend codebase, improve error handling/recovery for malformed LLM tool arguments (such as sanitizing or attempting partial JSON parsing), and ensure cleaner handling when models return invalid JSON string structures.",
+      "likely_areas": [
+        "api",
+        "parser",
+        "llm",
+        "tools"
+      ],
+      "prerequisites": [
+        "Go development environment",
+        "Ability to run Ollama locally and reproduce the API chat request with tools"
+      ],
+      "implementation_steps": [
+        "Identify the source file responsible for handling tool calls and parsing tool arguments (search for the error string 'error parsing tool call').",
+        "Inspect the parsing logic where the raw model output is unmarshaled or interpreted as JSON for function/tool arguments.",
+        "Add robust parsing or sanitization wrappers to handle common LLM formatting issues (e.g., trailing characters, unescaped quotes, or missing closing braces).",
+        "Add unit tests covering malformed tool call arguments to prevent regressions.",
+        "Verify the fix by running the reproduction curl command against the local server."
+      ],
+      "confidence": "high",
+      "first_seen": "2026-11-30T22:02:36.424192+00:00",
+      "processed_at": "2026-11-30T22:02:36.424192+00:00"
+    },
+    "10128": {
+      "repo": "ollama/ollama",
+      "number": 10128,
+      "title": "Incorrect VRAM estimation",
+      "source_url": "https://github.com/ollama/ollama/issues/10128",
+      "labels": [
+        "bug"
+      ],
+      "reactions": 3,
+      "created_at": "2025-04-04T17:34:17Z",
+      "updated_at": "2026-11-03T03:57:06Z",
+      "need_score": 17.4,
+      "feasibility": "medium",
+      "feasibility_reason": "VRAM estimation logic for quantized KV caches appears to be missing or inaccurate. Can be investigated and fixed in Go VRAM calculation routines.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [],
+      "estimated_effort": "half_day",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "Ollama drastically overestimates VRAM requirements when large context windows are configured, especially with quantized KV caches (e.g., OLLAMA_KV_CACHE_TYPE=q8_0), causing the model to be offloaded to CPU or artificially limited even when it easily fits into the available VRAM across multiple GPUs.",
+      "root_cause_hypothesis": "The VRAM calculation and memory estimator logic in the runner/backend fails to factor in memory savings from a quantized KV cache type (like q8_0 or q4_0) when calculating the context/KV cache memory overhead, or incorrectly computes layer sizing and tensor allocations for large context windows.",
+      "suggested_approach": "Investigate the memory estimation module in the Go codebase and ggml/llama runner wrapper where model context size and KV cache bytes per token are computed. Ensure that the bytes-per-token calculation for the KV cache correctly incorporates OLLAMA_KV_CACHE_TYPE settings instead of always defaulting to full FP16/FP32 precision sizing.",
+      "likely_areas": [
+        "llm/",
+        "runner/",
+        "api/",
+        "server/"
+      ],
+      "prerequisites": [
+        "Go development environment",
+        "Access to an Nvidia GPU setup or mock environment to test memory estimations",
+        "Familiarity with GGUF format and KV cache size formulas"
+      ],
+      "implementation_steps": [
+        "Locate where the context size and KV cache memory requirements are estimated prior to model loading.",
+        "Inspect the parsing logic for environment variables like OLLAMA_KV_CACHE_TYPE to see if they are passed down to the memory estimator.",
+        "Update the KV cache size calculation formula to scale appropriately based on the quantization type (e.g., Q8_0 uses 1 byte per element plus overhead instead of 2 bytes for FP16).",
+        "Add unit tests for memory estimation under different OLLAMA_KV_CACHE_TYPE configurations and large context lengths.",
+        "Verify changes locally by running ollama with large context models and checking the reported VRAM usage and GPU offload ratio."
+      ],
+      "confidence": "medium",
+      "first_seen": "2026-11-30T22:03:12.768694+00:00",
+      "processed_at": "2026-11-30T22:03:12.768694+00:00"
+    }
+  },
+  "triage": {
+    "15741": {
+      "updated_at": "2026-07-10T10:48:21Z",
+      "triaged_at": "2026-11-30T22:00:04.208746+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "This issue relates to cloud service billing, subscriptions, or server-side restrictions on ollama.com rather than local codebase logic.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires access to backend subscription/billing service and cloud infrastructure."
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": false,
+        "flagged_injection": false
+      }
+    },
+    "16490": {
+      "updated_at": "2026-10-02T05:08:05Z",
+      "triaged_at": "2026-11-30T22:00:04.208779+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "The error points to an underlying llama.server process failure with unknown architecture 'mllama', which is likely driven by dependency/llama.cpp updates or model format changes requiring deep C++ backend changes.",
+        "self_contained": false,
+        "needs_special_environment": true,
+        "blockers": [
+          "Requires deep C++ knowledge of llama.cpp and mllama architecture integration."
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": false,
+        "flagged_injection": false
+      }
+    },
+    "18414": {
+      "updated_at": "2026-10-02T21:39:26Z",
+      "triaged_at": "2026-11-30T22:00:04.208786+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "This is a feature request/bug report regarding undocumented model manifest requirements hosted on ollama.com rather than a self-contained code bug.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires administrative or backend changes on ollama.com model registry."
+        ],
+        "estimated_effort": "under_1h",
+        "worth_solving": false,
+        "flagged_injection": false
+      }
+    },
+    "13949": {
+      "updated_at": "2026-09-22T21:03:08Z",
+      "triaged_at": "2026-11-30T22:00:04.208791+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "API compatibility issue with third-party client (Claude Code CLI) sending unsupported beta endpoints, leading to server unresponsiveness. Needs investigation into router handling and middleware graceful degradation.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [],
+        "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "18293": {
+      "updated_at": "2026-09-25T22:00:08Z",
+      "triaged_at": "2026-11-30T22:00:04.208795+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Cloud model temporary unavailability is a backend/infrastructure-side issue outside of local Ollama codebase control.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Cloud backend reliability issue."
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": false,
+        "flagged_injection": false
+      }
+    },
+    "16673": {
+      "updated_at": "2026-08-11T04:27:02Z",
+      "triaged_at": "2026-11-30T22:00:04.208799+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Vague user report regarding GUI desktop app context length slider being grayed out without clear reproduction steps or logs.",
+        "self_contained": false,
+        "needs_special_environment": true,
+        "blockers": [
+          "Missing logs and unclear reproduction steps.",
+          "Requires Windows Server environment."
+        ],
+        "estimated_effort": "half_day",
+        "worth_solving": false,
+        "flagged_injection": false
+      }
+    },
+    "8591": {
+      "updated_at": "2026-07-29T22:11:38Z",
+      "triaged_at": "2026-11-30T22:00:04.208802+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Hardware-level power management and PCIe bus D3 sleep state handling depend on Linux kernel, NVIDIA drivers, and ACPI configuration.",
+        "self_contained": false,
+        "needs_special_environment": true,
+        "blockers": [
+          "Requires specific laptop hardware (Dell XPS 15 with NVIDIA RTX 4070) and Linux power management setup."
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": false,
+        "flagged_injection": false
+      }
+    },
+    "12884": {
+      "updated_at": "2026-07-24T09:31:48Z",
+      "triaged_at": "2026-11-30T22:00:04.208805+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "Parsing error when handling tool calls via api/chat with specific models and formats. Needs investigation into the JSON stream parser or tool call parsing logic.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [],
+        "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "10128": {
+      "updated_at": "2026-11-03T03:57:06Z",
+      "triaged_at": "2026-11-30T22:00:04.208809+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "VRAM estimation logic for quantized KV caches appears to be missing or inaccurate. Can be investigated and fixed in Go VRAM calculation routines.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [],
+        "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
     }
   }
 }
