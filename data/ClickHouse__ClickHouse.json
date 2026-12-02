@@ -1,6 +1,6 @@
 {
   "repo": "ClickHouse/ClickHouse",
-  "generated_at": "2026-11-30T22:17:52.353944+00:00",
+  "generated_at": "2026-12-02T06:37:38.263507+00:00",
   "issues": {
     "80561": {
       "repo": "ClickHouse/ClickHouse",
@@ -431,6 +431,101 @@
       "confidence": "medium",
       "first_seen": "2026-09-19T02:27:12.673698+00:00",
       "processed_at": "2026-11-29T08:53:05.863455+00:00"
+    },
+    "2797": {
+      "repo": "ClickHouse/ClickHouse",
+      "number": 2797,
+      "title": "DEFAULT values not applicable on Nested fields (Syntax Error)",
+      "source_url": "https://github.com/ClickHouse/ClickHouse/issues/2797",
+      "labels": [
+        "feature",
+        "comp-sql-syntax",
+        "external"
+      ],
+      "reactions": 14,
+      "created_at": "2018-08-02T15:58:04Z",
+      "updated_at": "2026-09-11T22:12:51Z",
+      "need_score": 45.2,
+      "feasibility": "medium",
+      "feasibility_reason": "Adding DEFAULT value support for Nested fields requires modifying the DDL parser and table creation schema validation to handle nested defaults, which is localized but touches table structure parsing.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [
+        "Requires understanding how Nested types are parsed and expanded into Array columns with default expressions."
+      ],
+      "estimated_effort": "half_day",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "Attempting to define a DEFAULT value for fields inside a Nested type definition results in a SQL syntax error.",
+      "root_cause_hypothesis": "The SQL parser and table schema creation logic for Nested types do not support DEFAULT expressions because Nested types are internally represented as multiple parallel arrays rather than standard object structures, and the parser grammar for column definitions inside Nested (...) does not permit DEFAULT expressions.",
+      "suggested_approach": "Extend the SQL parser grammar to allow DEFAULT expressions for columns defined inside Nested type declarations, and update the table structure initialization/interpretation logic to correctly handle default values for these sub-columns when mapping them to underlying arrays.",
+      "likely_areas": [
+        "src/Parsers/ParserCreateQuery.cpp",
+        "src/Storages/ColumnsDescription.cpp",
+        "src/Core/NamesAndTypes.cpp"
+      ],
+      "prerequisites": [
+        "Familiarity with ClickHouse parser grammar (PEG/hand-written recursive descent parser)",
+        "Understanding of how Nested data structures are internally expanded into multiple Array columns"
+      ],
+      "implementation_steps": [
+        "Locate the parser rule for column definitions inside Nested types in the SQL parser codebase.",
+        "Modify the grammar to optionally accept DEFAULT or DEFAULT-like expressions for fields inside Nested(...) definitions.",
+        "Update the AST conversion and schema builder logic to propagate default values to the generated sub-columns.",
+        "Add regression tests to ensure CREATE TABLE with DEFAULT values on Nested fields works as expected and generates correct internal arrays with defaults."
+      ],
+      "confidence": "medium",
+      "first_seen": "2026-12-02T06:37:02.926158+00:00",
+      "processed_at": "2026-12-02T06:37:02.926158+00:00"
+    },
+    "61608": {
+      "repo": "ClickHouse/ClickHouse",
+      "number": 61608,
+      "title": "Add multiquery support to HTTP API",
+      "source_url": "https://github.com/ClickHouse/ClickHouse/issues/61608",
+      "labels": [
+        "feature",
+        "comp-protocols",
+        "external"
+      ],
+      "reactions": 13,
+      "created_at": "2024-03-19T17:20:34Z",
+      "updated_at": "2026-11-02T11:34:23Z",
+      "need_score": 44.4,
+      "feasibility": "medium",
+      "feasibility_reason": "Adding multiquery support to the HTTP API requires parsing multiple statements from the request body and handling multiple result sets/streams in the HTTP protocol handler, similar to the native client.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [
+        "Requires careful handling of HTTP response streaming and formatting for multiple sequential queries."
+      ],
+      "estimated_effort": "half_day",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "Users want multiquery support (e.g., executing multiple semicolon-separated statements like 'SELECT 1; SELECT 2') via the HTTP API, similar to how the clickhouse-client handles multiple queries.",
+      "root_cause_hypothesis": "The ClickHouse HTTP server handler explicitly parses and restricts incoming query text to a single statement, rejecting statements containing multiple query blocks separated by semicolons unless parsed specifically or configured otherwise.",
+      "suggested_approach": "Implement a query handling mechanism in the HTTP interface layer similar to clickhouse-client, allowing a configuration or query parameter (e.g., enable_multiquery or handling multiple parsed AST statements sequentially) to process and return combined results for multiple queries in a single HTTP request.",
+      "likely_areas": [
+        "src/Server/HTTP/",
+        "src/Server/HTTPHandlers/",
+        "src/Interpreters/"
+      ],
+      "prerequisites": [
+        "Familiarity with ClickHouse C++ HTTP server handlers and query processing pipeline",
+        "Understanding of how clickhouse-client splits and sends multiple queries sequentially"
+      ],
+      "implementation_steps": [
+        "Investigate how clickhouse-client splits and executes multiple queries and whether it sends them as a batch or sequentially over the protocol.",
+        "Locate the HTTP request handler responsible for executing SQL queries (e.g., PostHandler or similar in src/Server/HTTPHandlers/).",
+        "Add support for parsing multiple statements from the HTTP request body when an appropriate parameter or setting is enabled.",
+        "Implement sequential execution of the parsed statements within the HTTP handler context, ensuring proper handling of output formats for multiple result sets.",
+        "Add integration and regression tests for HTTP multiquery execution verifying correct results and status codes."
+      ],
+      "confidence": "medium",
+      "first_seen": "2026-12-02T06:37:38.263453+00:00",
+      "processed_at": "2026-12-02T06:37:38.263453+00:00"
     }
   },
   "triage": {
@@ -510,6 +605,174 @@
         "needs_special_environment": false,
         "blockers": [],
         "estimated_effort": "under_1h",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "50477": {
+      "updated_at": "2026-09-11T16:27:34Z",
+      "triaged_at": "2026-12-02T06:36:08.163506+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Adding a PIVOT/UNPIVOT SQL statement requires parser modifications, AST definition updates, query planner/analyzer translation steps, and comprehensive testing across a complex SQL engine, making it far too large for an unguided AI developer without deep codebase knowledge.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires deep familiarity with ClickHouse SQL parser and query analyzer architecture.",
+          "Design decisions regarding SQL dialect support and translation to existing relational operators."
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "49045": {
+      "updated_at": "2026-09-04T13:02:38Z",
+      "triaged_at": "2026-12-02T06:36:08.163533+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Marking MaterializedPostgreSQL as not experimental is an umbrella/coordination task tied to closing dozens of other open issues and unfinished code parts across the PostgreSQL integration subsystem.",
+        "self_contained": false,
+        "needs_special_environment": true,
+        "blockers": [
+          "Depends on multiple unfinished issues and bugs across the PostgreSQL integration codebase.",
+          "Requires access to a live PostgreSQL instance for integration and fuzz testing."
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "29504": {
+      "updated_at": "2026-09-11T18:00:43Z",
+      "triaged_at": "2026-12-02T06:36:08.163541+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Implementing Lateral Joins is a massive architectural feature request that touches the query analyzer, optimizer, and execution engine for correlated subqueries and joins.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires major architectural changes to the query analyzer and join execution pipelines.",
+          "Lacks detailed technical design specification."
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "103709": {
+      "updated_at": "2026-09-11T14:21:54Z",
+      "triaged_at": "2026-12-02T06:36:08.163546+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Adding support for a novel table format (DuckLake) requires designing and implementing a new table engine/function, handling SQL metadata catalogs, and integrating Parquet reading mechanisms.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires extensive new code for DuckLake metadata catalog integration and table engine implementation.",
+          "Lack of existing framework for this specific table format in ClickHouse."
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "88185": {
+      "updated_at": "2026-09-04T15:00:23Z",
+      "triaged_at": "2026-12-02T06:36:08.163550+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Native task scheduling involves building a new scheduler subsystem, persistent state storage for schedules, background workers, and execution management inside the database engine.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires a major new persistent background task scheduling subsystem.",
+          "Extensive design and safety considerations for running recurring DDL/DML tasks."
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "79890": {
+      "updated_at": "2026-09-13T21:05:38Z",
+      "triaged_at": "2026-12-02T06:36:08.163554+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "An umbrella issue tracking ongoing tasks for improving correlated subqueries support across various query plan steps, distributed queries, and decorrelation optimization phases.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Umbrella tracking issue with multiple incomplete, complex sub-tasks requiring deep knowledge of the query analyzer.",
+          "Subtasks involve tricky query planning, optimization, and edge cases."
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "56637": {
+      "updated_at": "2026-09-11T16:19:24Z",
+      "triaged_at": "2026-12-02T06:36:08.163557+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Creating a brand new Language Server Protocol (LSP) implementation for ClickHouse SQL is a large standalone project requiring extensive tooling, completion logic, error parsing, and IDE integration.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [
+          "Large scope requiring a complete LSP server implementation from scratch.",
+          "Needs robust SQL parsing and token-position mapping specifically tailored for IDE responsiveness."
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "58631": {
+      "updated_at": "2026-09-04T13:28:13Z",
+      "triaged_at": "2026-12-02T06:36:08.163561+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Adding an eval() function to execute dynamic SQL strings introduces major security, query analysis, lifetime management, and optimization challenges in ClickHouse.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Significant security implications for dynamic query execution inside SQL functions.",
+          "Requires breaking changes or deep integration with the query pipeline to evaluate strings at runtime."
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": false,
+        "flagged_injection": false
+      }
+    },
+    "2797": {
+      "updated_at": "2026-09-11T22:12:51Z",
+      "triaged_at": "2026-12-02T06:36:08.163564+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "Adding DEFAULT value support for Nested fields requires modifying the DDL parser and table creation schema validation to handle nested defaults, which is localized but touches table structure parsing.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires understanding how Nested types are parsed and expanded into Array columns with default expressions."
+        ],
+        "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "61608": {
+      "updated_at": "2026-11-02T11:34:23Z",
+      "triaged_at": "2026-12-02T06:36:08.163569+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "Adding multiquery support to the HTTP API requires parsing multiple statements from the request body and handling multiple result sets/streams in the HTTP protocol handler, similar to the native client.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires careful handling of HTTP response streaming and formatting for multiple sequential queries."
+        ],
+        "estimated_effort": "half_day",
         "worth_solving": true,
         "flagged_injection": false
       }

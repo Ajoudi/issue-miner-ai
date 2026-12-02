@@ -1,6 +1,6 @@
 {
   "repo": "FreeCAD/FreeCAD",
-  "generated_at": "2026-11-29T09:05:38.262523+00:00",
+  "generated_at": "2026-12-02T06:39:25.683852+00:00",
   "issues": {
     "24238": {
       "repo": "FreeCAD/FreeCAD",
@@ -214,47 +214,45 @@
         "Mod: TechDraw",
         "Topic: User Interface",
         "Type: Feature",
-        "Good first issue"
+        "Good first issue",
+        "Status: In Fork / Addon available"
       ],
       "reactions": 0,
       "created_at": "2026-06-17T02:44:24Z",
-      "updated_at": "2026-07-24T16:08:54Z",
+      "updated_at": "2026-11-07T08:41:20Z",
       "need_score": 16.0,
       "feasibility": "medium",
-      "feasibility_reason": "The issue describes a Qt tab-order problem in a TechDraw task panel or dialog. While fixing tab orders in Qt UI files or Python/C++ dialogs is usually straightforward, identifying the exact file and widget hierarchy without prior codebase knowledge may take some investigation.",
+      "feasibility_reason": "Keyboard navigation order issues in Qt dialogs are typically related to widget tab order configurations (.ui files), but diagnosing the exact chaotic focus path requires running the TechDraw section plane task dialog.",
       "self_contained": true,
       "needs_special_environment": false,
       "blockers": [
-        "Locating the specific UI definition or code responsible for the Section Plane dialog/task panel"
+        "Requires reproducing the TechDraw task panel interaction in the GUI"
       ],
-      "estimated_effort": "half_day",
+      "estimated_effort": "under_1h",
       "worth_solving": true,
       "flagged_injection": false,
-      "problem_summary": "Keyboard Tab/Shift-Tab navigation across input fields in TechDraw's Section Plane task panel follows an erratic, non-intuitive sequence.",
-      "root_cause_hypothesis": "The tab stop order in the Qt UI file (.ui) or programmatic `setTabOrder` chain for the Section Plane task panel widget was not explicitly configured, causing Qt to default to creation order or layout geometry which does not match the visual top-to-bottom / logical input sequence.",
-      "suggested_approach": "Inspect the Section Plane UI definition file in Qt Designer or code, define an explicit and intuitive tab order (tabstops) linking input fields from top to bottom and left to right, and verify focus behavior during keyboard navigation.",
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "Keyboard navigation via Tab and Shift-Tab in the TechDraw Section Plane task dialog is chaotic and does not follow a predictable, logical sequence.",
+      "root_cause_hypothesis": "The UI elements in the TechDraw Section Plane task panel (defined programmatically in C++ rather than via Qt UI designer files, specifically in TaskSectionView.cpp) lack an explicitly defined tab order, causing Qt to fallback to a default or creation-order-based focus chain that results in unpredictable navigation.",
+      "suggested_approach": "Investigate TaskSectionView.cpp and related task panel files for the TechDraw workbench, identify all focusable child widgets and custom input widgets (like VectorEditWidget or CompassWidget components), and explicitly set the tab order using QWidget::setTabOrder().",
       "likely_areas": [
-        "src/Mod/TechDraw/Gui/TaskSectionView.ui",
-        "src/Mod/TechDraw/Gui/TaskSectionView.cpp",
-        "src/Mod/TechDraw/Gui/TaskComplexSection.ui",
-        "src/Mod/TechDraw/Gui/TaskComplexSection.cpp"
+        "Mod/TechDraw/Gui/TaskSectionView.cpp",
+        "Mod/TechDraw/Gui/TaskSectionView.h"
       ],
       "prerequisites": [
-        "Working FreeCAD development environment with Qt6/Qt5 and Qt Designer",
-        "Basic understanding of Qt tab stop ordering and FreeCAD TechDraw TaskPanel architecture"
+        "FreeCAD development environment set up with C++ and Qt/PySide support",
+        "Ability to build the TechDraw workbench from source"
       ],
       "implementation_steps": [
-        "Locate the UI definition files corresponding to the Section Plane task panel (e.g., TaskSectionView.ui, TaskComplexSection.ui, or related dialog UI files in src/Mod/TechDraw/Gui/).",
-        "Open the UI file in Qt Designer and inspect the `<tabstops>` order using the Tab Order editing tool (or check if tab order is set programmatically in the C++ task panel class).",
-        "Rearrange the tab stops into a logical top-down, left-to-right sequence covering all interactive controls (spinboxes, line edits, dropdowns, check boxes, and action buttons).",
-        "Ensure any dynamic widgets or sub-widgets embedded at runtime maintain proper `QWidget::setTabOrder` relationships.",
-        "Build FreeCAD and open the TechDraw workbench.",
-        "Launch the Section Plane tool and verify that pressing Tab and Shift-Tab smoothly transitions focus across all fields in the expected sequential order.",
-        "Test with other keyboard shortcuts (Enter/Escape) and ensure accessibility remains intact."
+        "Locate the task panel implementation file for the Section Plane (TaskSectionView.cpp).",
+        "Identify all input fields, combo boxes, spin boxes, and custom widgets initialized within the task dialog constructor or setup methods.",
+        "Explicitly configure the tab chain using QWidget::setTabOrder(widgetA, widgetB) sequentially for all interactive elements in a logical top-to-bottom workflow order.",
+        "Build the application and test keyboard navigation inside the Section Plane dialog using Tab and Shift-Tab to confirm correct chronological focus movement.",
+        "Submit a pull request with the fix."
       ],
       "confidence": "high",
       "first_seen": "2026-09-01T02:58:32.657594+00:00",
-      "processed_at": "2026-09-01T02:58:32.657594+00:00"
+      "processed_at": "2026-12-02T06:39:25.683801+00:00"
     },
     "21091": {
       "repo": "FreeCAD/FreeCAD",
@@ -453,6 +451,178 @@
       "confidence": "high",
       "first_seen": "2026-10-26T02:48:02.482887+00:00",
       "processed_at": "2026-10-26T02:48:02.482887+00:00"
+    },
+    "28272": {
+      "repo": "FreeCAD/FreeCAD",
+      "number": 28272,
+      "title": "UI/UX: Preferences dialog needs some polishing",
+      "source_url": "https://github.com/FreeCAD/FreeCAD/issues/28272",
+      "labels": [
+        "Mod: Core",
+        "Topic: User Interface",
+        "Type: Feature",
+        "Good first issue",
+        "Topic: Preferences",
+        "Requires: UI/UX review"
+      ],
+      "reactions": 0,
+      "created_at": "2026-03-11T20:29:31Z",
+      "updated_at": "2026-09-12T10:42:47Z",
+      "need_score": 16.0,
+      "feasibility": "high",
+      "feasibility_reason": "Fixing minor string formatting issues, missing units, and redundant tooltips in the preferences UI is straightforward and self-contained within Qt UI files or preference page scripts.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [],
+      "estimated_effort": "under_1h",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "The Preferences dialog contains multiple minor UI/UX inconsistencies across various workbenches and general settings, such as missing spaces between numerical values and units, missing units entirely, redundant tooltips, truncated input fields, and incorrect tooltip descriptions.",
+      "root_cause_hypothesis": "Preferences UI definitions (.ui files or C++/Python preference page setup scripts) were implemented incrementally by different contributors over time, leading to disparate formatting styles for units, missing constraints or label texts, and inconsistent tooltips.",
+      "suggested_approach": "Review and update the preference widget definitions and property configurations across the affected modules (Core, Display, Import-Export, Python, Part, Sketcher, Draft, CAM, BIM, TechDraw, Spreadsheet, OpenSCAD) to adhere consistently to standard unit formatting and clean up tooltips and input field sizing.",
+      "likely_areas": [
+        "src/Mod/Draft",
+        "src/Mod/Sketcher",
+        "src/Mod/CAM",
+        "src/Mod/BIM",
+        "src/Mod/TechDraw",
+        "src/Mod/Spreadsheet",
+        "src/Mod/OpenSCAD",
+        "src/Mod/ImportExport",
+        "src/Gui/Preferences"
+      ],
+      "prerequisites": [
+        "Familiarity with Qt Designer (.ui files) and FreeCAD's preference page system",
+        "Build environment set up for compiling FreeCAD UI/C++ components"
+      ],
+      "implementation_steps": [
+        "Locate the specific preference UI files or registration code corresponding to the listed categories (General, Display, Import-Export, Python, Part, Sketcher, Draft, CAM, BIM, TechDraw, Spreadsheet, OpenSCAD).",
+        "Fix missing spaces between values and units, or remove spaces where inappropriate (e.g., angle units based on NIST guidelines), addressing items 1, 6, 9, 11, 15, 18, 20, 21, 23, 26, 27.",
+        "Add missing unit indicators (px, ms, °, etc.) to input fields or labels for items 2, 4, 7, 10, 12, 19.",
+        "Clean up redundant tooltips where units are already displayed inline and fix truncated input fields or incorrect tooltips for items 3, 5, 13, 14, 16, 17, 19, 21, 24, 25.",
+        "Check and adjust input field sizes and alignments to prevent text truncation.",
+        "Build and manually test the preferences dialog to verify all modified pages render correctly."
+      ],
+      "confidence": "high",
+      "first_seen": "2026-12-02T06:38:29.731311+00:00",
+      "processed_at": "2026-12-02T06:38:29.731311+00:00"
+    }
+  },
+  "triage": {
+    "27318": {
+      "updated_at": "2026-09-23T05:04:52Z",
+      "triaged_at": "2026-12-02T06:37:54.612822+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Adding an incremental save feature requires designing filename parsing logic for arbitrary strings, integrating with the core document saving routines, and handling various edge cases across filesystems.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires designing a robust filename increment algorithm matching Blender behavior",
+          "Modifies core file save menu and workflows"
+        ],
+        "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "28578": {
+      "updated_at": "2026-11-01T13:21:54Z",
+      "triaged_at": "2026-12-02T06:37:54.612843+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Implementing drag-and-drop reordering for custom property groups and items in VarSet data view requires deep knowledge of FreeCAD's custom tree/view models and item delegates, which is complex without prior codebase experience.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Custom tree/view model implementation details for VarSet",
+          "Drag and drop event handling in Qt view models"
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "15077": {
+      "updated_at": "2026-11-07T11:29:33Z",
+      "triaged_at": "2026-12-02T06:37:54.612848+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Visual distinction and UI indicator changes for LinkGroups require UX design decisions and modifications to tree view icon providers and document object view providers.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Lack of clear UX specification for LinkGroup icons and distinction",
+          "Requires modifying view providers across the Link subsystem"
+        ],
+        "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "24096": {
+      "updated_at": "2026-06-24T22:11:08Z",
+      "triaged_at": "2026-12-02T06:37:54.612852+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "Harmonizing taper angle settings, names, and starting values across multiple PartDesign tools touches several distinct feature classes, requiring careful backward compatibility considerations.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Potential backward compatibility issues with existing saved documents using different property names or ranges"
+        ],
+        "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "5654": {
+      "updated_at": "2026-09-16T19:13:42Z",
+      "triaged_at": "2026-12-02T06:37:54.612856+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "GBXML export is a massive feature request involving complex XML generation, spatial semantics, space boundary definitions, and geometry handling, spanning far beyond a simple good first issue despite its labels.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Complex domain-specific standard (gbXML)",
+          "Incomplete architectural design and requirements"
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "28272": {
+      "updated_at": "2026-09-12T10:42:47Z",
+      "triaged_at": "2026-12-02T06:37:54.612859+00:00",
+      "verdict": {
+        "feasibility": "high",
+        "feasibility_reason": "Fixing minor string formatting issues, missing units, and redundant tooltips in the preferences UI is straightforward and self-contained within Qt UI files or preference page scripts.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [],
+        "estimated_effort": "under_1h",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "30833": {
+      "updated_at": "2026-11-07T08:41:20Z",
+      "triaged_at": "2026-12-02T06:37:54.612864+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "Keyboard navigation order issues in Qt dialogs are typically related to widget tab order configurations (.ui files), but diagnosing the exact chaotic focus path requires running the TechDraw section plane task dialog.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires reproducing the TechDraw task panel interaction in the GUI"
+        ],
+        "estimated_effort": "under_1h",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
     }
   }
 }
