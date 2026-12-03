@@ -1,6 +1,6 @@
 {
   "repo": "ClickHouse/ClickHouse",
-  "generated_at": "2026-12-02T06:37:38.263507+00:00",
+  "generated_at": "2026-12-03T11:01:18.990214+00:00",
   "issues": {
     "80561": {
       "repo": "ClickHouse/ClickHouse",
@@ -196,42 +196,47 @@
       "source_url": "https://github.com/ClickHouse/ClickHouse/issues/87575",
       "labels": [
         "bug",
+        "comp-data-types",
         "clickgap-analyzed",
-        "culprit-pr-not-found"
+        "culprit-pr-not-found",
+        "external"
       ],
       "reactions": 1,
-      "updated_at": "2026-08-12T08:09:26Z",
+      "created_at": "2025-09-24T13:24:28Z",
+      "updated_at": "2026-11-20T02:33:00Z",
       "need_score": 14.8,
-      "feasibility": "medium",
-      "feasibility_reason": "The issue provides a clear error message, stack trace context, and reproduction schema, but implementing deserializeBinaryBulk with a non-zero rows_offset in SerializationAggregateFunction requires understanding the binary bulk deserialization protocol and how lazy materialization handles offsets for aggregate functions.",
+      "feasibility": "high",
+      "feasibility_reason": "Clear NotImplemented exception pointing directly to `SerializationAggregateFunction::deserializeBinaryBulk` failing when `rows_offset` is non-zero during lazy materialization. The method needs to be implemented or adjusted to support non-zero offsets.",
       "self_contained": true,
       "needs_special_environment": false,
       "blockers": [],
-      "estimated_effort": "half_day",
+      "estimated_effort": "under_1h",
       "worth_solving": true,
       "flagged_injection": false,
-      "problem_summary": "Queries on AggregateFunction columns fail with NOT_IMPLEMENTED when lazy materialization reads data starting at a non-zero row offset within a granule.",
-      "root_cause_hypothesis": "`SerializationAggregateFunction::deserializeBinaryBulk` does not implement support for non-zero `rows_offset`, throwing `DB::Exception(ErrorCodes::NOT_IMPLEMENTED, ...)` when lazy materialization attempts to read rows starting at an offset within a mark.",
-      "suggested_approach": "Implement handling for `rows_offset > 0` in `SerializationAggregateFunction::deserializeBinaryBulk` (and `deserializeBinaryBulkWithMultipleStreams` if applicable) by deserializing and discarding `rows_offset` elements from the stream before deserializing `limit` rows into the destination column, or by skipping serialized states appropriately.",
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "Queries involving AggregateFunction columns with lazy materialization enabled fail with a NOT_IMPLEMENTED exception (Code: 48) when a non-zero row offset is encountered (e.g., via LIMIT/OFFSET or sorting pushing execution to non-zero row offsets), because SerializationAggregateFunction::deserializeBinaryBulk does not support rows_offset > 0.",
+      "root_cause_hypothesis": "Recent changes (introduced around version 25.4 related to lazy materialization optimizations) pass a non-zero row offset to binary bulk deserialization methods. While standard data types implement support for rows_offset, the custom serialization logic inside SerializationAggregateFunction does not handle non-zero rows_offset during deserializeBinaryBulk, throwing an explicit exception.",
+      "suggested_approach": "Implement support for non-zero rows_offset in SerializationAggregateFunction::deserializeBinaryBulk (and potentially related deserialize methods for aggregate functions), or properly skip/adjust the stream position according to the requested offset similar to how other complex or standard serializers handle rows_offset.",
       "likely_areas": [
-        "src/DataTypes/Serializations/SerializationAggregateFunction.cpp",
-        "src/DataTypes/Serializations/SerializationAggregateFunction.h"
+        "src/DataTypes/DataTypeAggregateFunction.cpp",
+        "src/DataTypes/DataTypeAggregateFunction.h",
+        "src/Columns/ColumnAggregateFunction.cpp"
       ],
       "prerequisites": [
-        "C++20 development environment configured for ClickHouse build",
-        "Understanding of ClickHouse columnar serialization (`ISerialization`, `deserializeBinaryBulk`) and AggregateFunction state deserialization",
-        "Understanding of lazy materialization reader mechanics and offsets in marks"
+        "ClickHouse development and build environment set up locally",
+        "Ability to run unit/integration tests and execute the specific SQL reproduction case"
       ],
       "implementation_steps": [
-        "Locate `SerializationAggregateFunction::deserializeBinaryBulk` in `src/DataTypes/Serializations/SerializationAggregateFunction.cpp`.",
-        "Examine how other `ISerialization` implementations handle non-zero `rows_offset` when deserializing bulk streams.",
-        "Update `SerializationAggregateFunction::deserializeBinaryBulk` so that when `rows_offset > 0`, it allocates a temporary AggregateFunction state (or uses temporary memory) and deserializes/destroys `rows_offset` items to advance the read stream.",
-        "Ensure `deserializeBinaryBulkWithMultipleStreams` or any relevant stream reading helpers in `SerializationAggregateFunction` properly propagate and handle `rows_offset` without throwing `NOT_IMPLEMENTED`.",
-        "Add a regression test in `tests/queries/0_stateless/` using the reproduction query with `ORDER BY ... LIMIT ... OFFSET` and `query_plan_optimize_lazy_materialization = 1`."
+        "Reproduce the issue locally by running the provided SQL script containing ORDER BY and LIMIT/OFFSET on an AggregatingMergeTree table.",
+        "Locate SerializationAggregateFunction::deserializeBinaryBulk within the codebase (likely in src/DataTypes/DataTypeAggregateFunction.cpp or a dedicated serialization helper file).",
+        "Examine how other complex data types or standard data types handle the rows_offset argument in deserializeBinaryBulk.",
+        "Update deserializeBinaryBulk in SerializationAggregateFunction to correctly account for rows_offset (either by skipping the appropriate number of serialized aggregate function states or by adjusting the underlying readers/cursors accordingly).",
+        "Verify the fix using the reproduction script and check that setting query_plan_optimize_lazy_materialization=0 or =1 both yield correct results without throwing Code 48.",
+        "Run existing regression tests for aggregate functions and data types to ensure no side effects."
       ],
       "confidence": "high",
-      "processed_at": "2026-08-19T00:49:59.293416+00:00",
-      "first_seen": "2026-08-19T00:49:59.293416+00:00"
+      "first_seen": "2026-08-19T00:49:59.293416+00:00",
+      "processed_at": "2026-12-03T11:01:18.990118+00:00"
     },
     "58662": {
       "repo": "ClickHouse/ClickHouse",
@@ -526,6 +531,54 @@
       "confidence": "medium",
       "first_seen": "2026-12-02T06:37:38.263453+00:00",
       "processed_at": "2026-12-02T06:37:38.263453+00:00"
+    },
+    "94546": {
+      "repo": "ClickHouse/ClickHouse",
+      "number": 94546,
+      "title": "wrong query result when querying from parquet files with WHERE, chained CTEs and LIMIT clauses (since 25.11)",
+      "source_url": "https://github.com/ClickHouse/ClickHouse/issues/94546",
+      "labels": [
+        "bug",
+        "comp-parquet-reader-v3",
+        "external"
+      ],
+      "reactions": 1,
+      "created_at": "2026-01-18T23:53:10Z",
+      "updated_at": "2026-10-29T16:45:52Z",
+      "need_score": 14.8,
+      "feasibility": "medium",
+      "feasibility_reason": "Incorrect query results involving Parquet v3 reader, chained CTEs, and limit clauses. Reproducible with a precise query snippet, but understanding the Parquet reader v3 internals and projection/filter pushdown requires significant codebase familiarity.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [
+        "Complex interaction between Parquet reader v3, CTEs, and limit pushdown optimizations"
+      ],
+      "estimated_effort": "half_day",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "A query using file() with Parquet format, chained CTEs, a WHERE clause, and a LIMIT clause returns incorrect data (returning rows instead of 0 rows) starting from version 25.11 due to changes in the Parquet reader v3 and/or query optimization interactions like PREWHERE/limit handling.",
+      "root_cause_hypothesis": "The issue involves a regression in the parquet reader v3 or how filter conditions and LIMIT clauses interact with the newer parquet read pipeline (comp-parquet-reader-v3), as setting input_format_parquet_use_native_reader_v3=0 or optimize_move_to_prewhere=0 bypasses the bug.",
+      "suggested_approach": "Investigate the parquet reader v3 implementation, specifically how pushdown filters, block stream limits, and conditional expressions are evaluated when reading columns from Parquet files.",
+      "likely_areas": [
+        "src/Processors/Formats/Impl/Parquet/ParquetBlockReader.cpp",
+        "src/Storages/StorageFile.cpp",
+        "src/Processors/Formats/InputFormat.cpp"
+      ],
+      "prerequisites": [
+        "Set up a local development and debugging environment for ClickHouse",
+        "Reproduce the bug using the provided query structure and parquet file schema"
+      ],
+      "implementation_steps": [
+        "Build ClickHouse locally with debug symbols and run the reproduction query.",
+        "Verify that disabling `input_format_parquet_use_native_reader_v3` or `optimize_move_to_prewhere` fixes the issue locally.",
+        "Inspect Parquet reader v3 filter pushdown logic and how row limits are applied during reading.",
+        "Fix the condition evaluation or row filtering behavior in the parquet reader v3 block processing pipeline.",
+        "Add a regression test case to the integration or end-to-end test suite."
+      ],
+      "confidence": "medium",
+      "first_seen": "2026-12-03T11:00:41.799650+00:00",
+      "processed_at": "2026-12-03T11:00:41.799650+00:00"
     }
   },
   "triage": {
