@@ -1,6 +1,6 @@
 {
   "repo": "blender/blender",
-  "generated_at": "2026-12-03T11:01:43.475131+00:00",
+  "generated_at": "2026-12-04T17:44:35.201678+00:00",
   "issues": {
     "160373": {
       "repo": "blender/blender",
@@ -344,18 +344,19 @@
       }
     },
     "159408": {
-      "updated_at": "2026-12-01T16:21:27+01:00",
-      "triaged_at": "2026-12-02T06:44:29.505324+00:00",
+      "updated_at": "2026-12-04T18:19:28+01:00",
+      "triaged_at": "2026-12-04T17:44:35.201599+00:00",
       "verdict": {
-        "feasibility": "medium",
-        "feasibility_reason": "This is a large list/table of inconsistent properties spread across many different datablocks and areas, making it more of a tracking meta-issue than a single fix.",
+        "feasibility": "low",
+        "feasibility_reason": "This is a meta-issue tracking dozens of individual inconsistencies spanning multiple subsystems (preferences, renderers, constraints, various datablock types) with varying reasons (some intentional, some bugs). It lacks a clear, single actionable scope for a self-contained fix.",
         "self_contained": false,
         "needs_special_environment": false,
         "blockers": [
-          "Issue body is a massive list of disparate properties requiring dozens of independent property fixes"
+          "Meta-issue tracking multiple disjointed bugs across different modules",
+          "Requires design decisions on a case-by-case basis whether initial vs default value mismatches are intentional"
         ],
         "estimated_effort": "multi_day",
-        "worth_solving": true,
+        "worth_solving": false,
         "flagged_injection": false
       }
     },
