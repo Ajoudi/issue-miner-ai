@@ -1,6 +1,6 @@
 {
   "repo": "FreeCAD/FreeCAD",
-  "generated_at": "2026-12-06T17:44:08.348202+00:00",
+  "generated_at": "2026-12-07T22:41:19.273453+00:00",
   "issues": {
     "24238": {
       "repo": "FreeCAD/FreeCAD",
@@ -595,16 +595,20 @@
       }
     },
     "28272": {
-      "updated_at": "2026-09-12T10:42:47Z",
-      "triaged_at": "2026-12-02T06:37:54.612859+00:00",
+      "updated_at": "2026-12-06T21:39:25Z",
+      "triaged_at": "2026-12-07T22:41:19.273381+00:00",
       "verdict": {
-        "feasibility": "high",
-        "feasibility_reason": "Fixing minor string formatting issues, missing units, and redundant tooltips in the preferences UI is straightforward and self-contained within Qt UI files or preference page scripts.",
-        "self_contained": true,
+        "feasibility": "low",
+        "feasibility_reason": "The issue contains a long, truncated list of UI/UX polishing tasks spanning multiple disparate subsystems in the preferences dialog, some of which require design decisions or UX reviews rather than straightforward bug fixes.",
+        "self_contained": false,
         "needs_special_environment": false,
-        "blockers": [],
-        "estimated_effort": "under_1h",
-        "worth_solving": true,
+        "blockers": [
+          "Issue description is truncated and incomplete",
+          "Requires UI/UX review and design decisions for several items",
+          "Bundles many disparate changes into a single ticket violating single-responsibility principle"
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": false,
         "flagged_injection": false
       }
     },

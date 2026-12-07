@@ -1,6 +1,6 @@
 {
   "repo": "ClickHouse/ClickHouse",
-  "generated_at": "2026-12-06T17:44:02.515115+00:00",
+  "generated_at": "2026-12-07T22:41:11.473052+00:00",
   "issues": {
     "80561": {
       "repo": "ClickHouse/ClickHouse",
@@ -579,6 +579,54 @@
       "confidence": "medium",
       "first_seen": "2026-12-03T11:00:41.799650+00:00",
       "processed_at": "2026-12-03T11:00:41.799650+00:00"
+    },
+    "89128": {
+      "repo": "ClickHouse/ClickHouse",
+      "number": 89128,
+      "title": "PostgreSQL table engine ignores time zone offset when reading timestamptz into DateTime",
+      "source_url": "https://github.com/ClickHouse/ClickHouse/issues/89128",
+      "labels": [
+        "bug",
+        "comp-postgresql",
+        "external"
+      ],
+      "reactions": 4,
+      "created_at": "2025-10-29T05:19:25Z",
+      "updated_at": "2026-12-07T11:08:54Z",
+      "need_score": 18.2,
+      "feasibility": "medium",
+      "feasibility_reason": "The issue describes a specific parsing problem in the PostgreSQL table engine where time zone offsets are ignored when reading timestamptz into DateTime. While the bug is well-explained with reproduction steps, fixing external database integrations often requires deep familiarity with ClickHouse's data conversion and PostgreSQL protocol/COPY implementation details.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [
+        "Requires familiarity with ClickHouse PostgreSQL table engine internals and type conversion logic"
+      ],
+      "estimated_effort": "half_day",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "The PostgreSQL table engine in ClickHouse ignores the time zone offset when reading PostgreSQL timestamptz columns into ClickHouse DateTime columns, resulting in incorrect timestamp values based on the server's local time rather than the absolute UTC epoch time.",
+      "root_cause_hypothesis": "When the PostgreSQL table engine reads data via COPY TO STDOUT, the text representation (which includes timezone offsets like -05) is parsed into ClickHouse DateTime without correctly interpreting or applying the timezone offset present in the string value.",
+      "suggested_approach": "Investigate how PostgreSQL table engine data is fetched and parsed into DateTime types (likely using ReadBuffer or Block serialization logic for PostgreSQL). Ensure that the type conversion for PostgreSQL's timestamptz parses string representations with timezone offsets or handles binary protocol/text parsing appropriately to preserve the exact epoch time.",
+      "likely_areas": [
+        "src/Storages/StoragePostgreSQL.cpp",
+        "src/Core/PostgreSQL/...",
+        "src/Processors/Formats/RowTypes/..."
+      ],
+      "prerequisites": [
+        "A running PostgreSQL instance with timestamptz data",
+        "ClickHouse development and testing environment",
+        "Familiarity with ClickHouse table engines and data type mapping"
+      ],
+      "implementation_steps": [
+        "Locate the code handling PostgreSQL table engine data import and row parsing, specifically where PostgreSQL timestamptz is mapped to ClickHouse DateTime.",
+        "Examine how string or text stream data from COPY STDOUT is converted into DateTime objects.",
+        "Modify the parsing logic to respect the timezone offset component (e.g., -05 or +00) when reading timestamptz columns, or utilize parseDateTimeBestEffort / similar robust parsing routines.",
+        "Add regression unit and integration tests verifying that PostgreSQL timestamptz columns map to identical UNIX epochs in ClickHouse DateTime regardless of server timezones."
+      ],
+      "confidence": "high",
+      "first_seen": "2026-12-07T22:41:11.472989+00:00",
+      "processed_at": "2026-12-07T22:41:11.472989+00:00"
     }
   },
   "triage": {
@@ -824,6 +872,22 @@
         "needs_special_environment": false,
         "blockers": [
           "Requires careful handling of HTTP response streaming and formatting for multiple sequential queries."
+        ],
+        "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "89128": {
+      "updated_at": "2026-12-07T11:08:54Z",
+      "triaged_at": "2026-12-07T22:33:44.224114+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "The issue describes a specific parsing problem in the PostgreSQL table engine where time zone offsets are ignored when reading timestamptz into DateTime. While the bug is well-explained with reproduction steps, fixing external database integrations often requires deep familiarity with ClickHouse's data conversion and PostgreSQL protocol/COPY implementation details.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires familiarity with ClickHouse PostgreSQL table engine internals and type conversion logic"
         ],
         "estimated_effort": "half_day",
         "worth_solving": true,

@@ -1,6 +1,6 @@
 {
   "repo": "blender/blender",
-  "generated_at": "2026-12-06T17:44:26.904281+00:00",
+  "generated_at": "2026-12-07T22:50:45.516745+00:00",
   "issues": {
     "160373": {
       "repo": "blender/blender",
@@ -21,38 +21,38 @@
       "updated_at": "2026-06-25T18:10:34+02:00",
       "need_score": 16.0,
       "feasibility": "medium",
-      "feasibility_reason": "The issue clearly identifies the problem in the spreadsheet column width calculation for vector/multi-component types where total width is divided equally instead of per-component sizing, but locating the exact UI layout code for the spreadsheet columns requires navigating Blender's UI/editors codebase.",
+      "feasibility_reason": "The issue describes a UI calculation bug in the spreadsheet column width estimation for vector types. While well-defined, finding the exact UI drawing and column-sizing code for the spreadsheet view requires navigating a large codebase.",
       "self_contained": true,
       "needs_special_environment": false,
       "blockers": [],
       "estimated_effort": "half_day",
       "worth_solving": true,
       "flagged_injection": false,
-      "problem_summary": "Auto-fitting column width in the Spreadsheet editor truncates wide vector components when component values differ significantly because width estimation computes the concatenated string width rather than accounting for the equal-width division among vector components.",
-      "root_cause_hypothesis": "The column width estimation function (likely `estimate_max_column_width` or component value formatters in `space_spreadsheet`) measures the width of the full formatted vector string as a single text block. However, the spreadsheet renderer allocates equal column sub-widths for each component, causing components wider than the average component width to be clipped.",
-      "suggested_approach": "Adjust the column width estimation logic for multi-component types (such as vectors, colors, and quaternions) so that the estimated cell width is based on the maximum width required by any individual component multiplied by the number of components (accounting for inter-component padding and separators).",
+      "blueprint_model": "gemini-flash-latest",
+      "problem_summary": "Auto-fitting column width in the Spreadsheet editor results in text truncation for vector/multi-component columns when components have substantially different lengths (e.g., `1000000000, 0, 0`).",
+      "root_cause_hypothesis": "The column width estimation function (such as `estimate_max_column_width`) measures the total formatted text length of all components combined and assumes each component is allocated an equal portion (1/N) of that total width. However, because UI sub-columns are evenly divided, the widest component requires `N * (max component width)` rather than the sum of all individual component widths.",
+      "suggested_approach": "Update the column width calculation for vector/composite types to compute the display width based on the maximum component width among all components, scaled by the number of components plus inter-component spacing/padding.",
       "likely_areas": [
-        "source/blender/editors/space_spreadsheet/",
         "source/blender/editors/space_spreadsheet/spreadsheet_column.cc",
-        "source/blender/editors/space_spreadsheet/spreadsheet_cell_draw.cc",
-        "source/blender/editors/space_spreadsheet/spreadsheet_row_filter.cc"
+        "source/blender/editors/space_spreadsheet/spreadsheet_column_values.cc",
+        "source/blender/editors/space_spreadsheet/spreadsheet_layout.cc",
+        "source/blender/editors/space_spreadsheet/spreadsheet_draw.cc"
       ],
       "prerequisites": [
-        "A working Blender C++ development and build environment",
-        "Familiarity with the Spreadsheet editor codebase (`space_spreadsheet`) and UI font/string width calculation utilities"
+        "Set up a working Blender C++ development and build environment.",
+        "Be familiar with the Blender Spreadsheet editor data structures and UI drawing conventions (BLF font width queries, UI layout)."
       ],
       "implementation_steps": [
-        "Locate the column width auto-fit and width estimation implementation, specifically `estimate_max_column_width` or similar functions in `source/blender/editors/space_spreadsheet/`.",
-        "Inspect how multi-component data types (e.g., float2/3/4, int2/3, color, quaternion) are formatted and measured during column width auto-fitting.",
-        "Update the measurement logic for multi-component types to evaluate the string representation or pixel width of each component individually for sample rows.",
-        "Calculate the cell width requirement as `(max_component_width * num_components) + component_separators_padding`, ensuring the longest component fits within its allocated sub-cell slot.",
-        "Verify font metrics measurement handling (e.g., using `BLF_width` or estimated character length consistent with the rest of the spreadsheet auto-fit logic).",
-        "Test with the reproduction file containing vector values with extreme differences in magnitude (e.g., `1000000000, 0, 0`) and confirm auto-fit allocates sufficient width without clipping any component.",
-        "Verify regression behavior on single-value columns (float, int, string, boolean) and other vector/color columns."
+        "Locate `estimate_max_column_width` and related column formatting/width-measuring routines in `source/blender/editors/space_spreadsheet/`.",
+        "Identify how multi-component data types (e.g., float2/3/4, int2/3, Color, Quaternion) are formatted and measured during auto-fitting.",
+        "Refactor the estimation logic so that instead of concatenating component strings or calculating the combined string width directly, it formats/measures each component independently to find the maximum width among them.",
+        "Compute the total estimated column width as `(max_component_width * num_components)` plus any necessary UI margins and spacing between sub-fields.",
+        "Verify that single-component types and non-vector types remain unaffected.",
+        "Test by creating a geometry node setup with vector attributes with widely varying component magnitudes (e.g., (1000000000, 0, 0)) and double-clicking the column divider in the Spreadsheet editor to ensure no components are truncated."
       ],
       "confidence": "high",
       "first_seen": "2026-08-24T00:52:22.891477+00:00",
-      "processed_at": "2026-10-23T03:00:58.345166+00:00"
+      "processed_at": "2026-12-07T22:50:45.516673+00:00"
     },
     "153791": {
       "repo": "blender/blender",
@@ -417,6 +417,36 @@
         "blockers": [
           "Requires Unreal Engine 5 setup and specific hardware/software pipeline to reproduce",
           "Unclear if issue is in Blender's EXR export or Unreal Engine's importer"
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": false,
+        "flagged_injection": false
+      }
+    },
+    "160373": {
+      "updated_at": "2026-06-25T18:10:34+02:00",
+      "triaged_at": "2026-12-07T22:41:43.143758+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "The issue describes a UI calculation bug in the spreadsheet column width estimation for vector types. While well-defined, finding the exact UI drawing and column-sizing code for the spreadsheet view requires navigating a large codebase.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [],
+        "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "107625": {
+      "updated_at": "2026-09-10T12:35:42+02:00",
+      "triaged_at": "2026-12-07T22:41:43.143782+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "The issue notes that the template_id() makes it not possible to overwrite the label and description of the operator directly in the UI, and mentions separating new and copy operators as a potential fix, which requires a design decision or broader refactoring of UI templates.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires architectural changes or design decisions regarding template_id() and operators"
         ],
         "estimated_effort": "multi_day",
         "worth_solving": false,

@@ -1,6 +1,6 @@
 {
   "repo": "langfuse/langfuse",
-  "generated_at": "2026-12-06T17:41:57.143755+00:00",
+  "generated_at": "2026-12-07T22:30:16.875974+00:00",
   "issues": {
     "15280": {
       "repo": "langfuse/langfuse",
@@ -430,7 +430,9 @@
       ],
       "confidence": "high",
       "first_seen": "2026-10-19T02:36:30.922434+00:00",
-      "processed_at": "2026-10-20T02:50:48.949868+00:00"
+      "processed_at": "2026-10-20T02:50:48.949868+00:00",
+      "resolved": true,
+      "resolved_at": "2026-12-07T22:30:15.561107+00:00"
     },
     "19457": {
       "repo": "langfuse/langfuse",
@@ -626,7 +628,9 @@
       ],
       "confidence": "high",
       "first_seen": "2026-11-01T03:31:38.735196+00:00",
-      "processed_at": "2026-11-01T03:31:38.735196+00:00"
+      "processed_at": "2026-11-01T03:31:38.735196+00:00",
+      "resolved": true,
+      "resolved_at": "2026-12-07T22:30:16.256469+00:00"
     },
     "19545": {
       "repo": "langfuse/langfuse",

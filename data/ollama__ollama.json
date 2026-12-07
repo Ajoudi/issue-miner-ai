@@ -1,6 +1,6 @@
 {
   "repo": "ollama/ollama",
-  "generated_at": "2026-12-06T17:40:55.315497+00:00",
+  "generated_at": "2026-12-07T22:51:52.787974+00:00",
   "issues": {
     "14233": {
       "repo": "ollama/ollama",
@@ -456,6 +456,24 @@
         "blockers": [],
         "estimated_effort": "half_day",
         "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "15329": {
+      "updated_at": "2026-07-04T16:20:38Z",
+      "triaged_at": "2026-12-07T22:51:52.787900+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "The issue report is extremely vague, describing a general symptom of UI clients (Chatbox, OpenWebUI) failing to receive responses while the CLI works. It does not provide concrete error messages, server logs, minimal reproduction steps, or point to specific code locations, making it impossible for an external developer to diagnose without extensive guessing.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Lack of concrete error logs or stack traces",
+          "No minimal reproduction steps",
+          "Symptoms span multiple external UI clients and the core API layer without clear isolation"
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": false,
         "flagged_injection": false
       }
     }
