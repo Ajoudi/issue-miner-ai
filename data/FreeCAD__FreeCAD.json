@@ -1,6 +1,6 @@
 {
   "repo": "FreeCAD/FreeCAD",
-  "generated_at": "2026-12-07T22:41:19.273453+00:00",
+  "generated_at": "2026-12-08T21:13:06.420687+00:00",
   "issues": {
     "24238": {
       "repo": "FreeCAD/FreeCAD",
@@ -320,37 +320,37 @@
       "updated_at": "2026-09-10T15:08:56Z",
       "need_score": 21.6,
       "feasibility": "high",
-      "feasibility_reason": "The issue clearly identifies a keyboard shortcut conflict in the Sketcher workbench. Fixing this requires updating the default shortcut mapping configuration file or registry for the Sketcher workbench tools.",
+      "feasibility_reason": "The issue involves a simple keyboard shortcut conflict within a specific workbench (Sketcher), which can be resolved by changing the default shortcut assignment for the Scale tool in the configuration files or source code.",
       "self_contained": true,
       "needs_special_environment": false,
       "blockers": [],
       "estimated_effort": "under_1h",
       "worth_solving": true,
       "flagged_injection": false,
-      "problem_summary": "The Sketcher Scale tool default shortcut sequence ('Z, P, S') is unreachable because 'Z, P' is registered to Rotate / Polar Transform, causing the action to trigger before the third keystroke can be registered.",
-      "root_cause_hypothesis": "Multi-key accelerator sequences in Qt trigger as soon as an exact match is reached. Since 'Z, P' is assigned to Rotate / Polar Transform, pressing 'Z' then 'P' matches that shortcut immediately and consumes the event, preventing the 'Z, P, S' sequence for Scale from ever triggering.",
-      "suggested_approach": "Update the default keyboard shortcut for the Scale command in Sketcher to avoid prefix collision with other Sketcher commands, resolving any secondary collisions (e.g., if reassigning to 'Z, S', adjust conflicting commands such as Mirror).",
+      "blueprint_model": "gemini-flash-latest",
+      "problem_summary": "The Sketcher Scale tool's default keyboard shortcut ('Z, P, S') conflicts with the Rotate / Polar Transform shortcut ('Z, P'), because 'Z, P' is a direct prefix and triggers immediately before the final key ('S') can be typed.",
+      "root_cause_hypothesis": "The command definition for the Scale tool in the Sketcher module assigns 'Z, P, S' to its accelerator (`sAccel`). In Qt/FreeCAD shortcut handling, multi-key sequence prefixes that match an existing shortcut trigger the shorter shortcut as soon as its key combination completes.",
+      "suggested_approach": "Locate the command definition for Sketcher Scale (and related Sketcher transform/alter geometry commands) in `src/Mod/Sketcher/Gui/`, and update the accelerator string so that it does not collide with 'Z, P' or any existing sequence prefix, verifying all affected Sketcher shortcut assignments.",
       "likely_areas": [
         "src/Mod/Sketcher/Gui/CommandAlterGeometry.cpp",
-        "src/Mod/Sketcher/Gui/CommandTransform.cpp",
-        "src/Mod/Sketcher/Gui/CommandSketcherVirtualSpace.cpp",
-        "src/Mod/Sketcher/Gui/Workbench.cpp"
+        "src/Mod/Sketcher/Gui/CommandCreateGeo.cpp",
+        "src/Mod/Sketcher/Gui/CommandSketcherTools.cpp"
       ],
       "prerequisites": [
-        "Ability to build FreeCAD and the Sketcher module from source.",
-        "Understanding of FreeCAD Command registration (sAccel string definition and Qt QKeySequence formatting)."
+        "Working FreeCAD development environment capable of building the Sketcher workbench",
+        "Basic knowledge of FreeCAD's Command architecture and Qt QKeySequence handling"
       ],
       "implementation_steps": [
-        "Search the Sketcher codebase for the 'Z, P, S' string to locate the command definition for the Scale tool (and check definitions for 'Z, P', 'Z, S', etc.).",
-        "Inspect existing Sketcher default shortcuts across tools to identify available, non-conflicting key sequences with intuitive mnemonics.",
-        "Update the sAccel property (or shortcut definition string) for the Scale command (e.g., to 'Z, S' or another agreed shortcut sequence), adjusting any other transform tools if necessary to maintain consistency without creating new collisions.",
-        "Compile the Sketcher module and run FreeCAD.",
-        "Open Sketcher, draw geometry, and verify that pressing the configured key sequences triggers Rotate and Scale separately without intercepting each other.",
-        "Verify that the updated shortcut appears correctly in the menu, toolbar tooltip, and keyboard shortcut settings."
+        "Search `src/Mod/Sketcher/Gui/` for `\"Z, P, S\"` and `\"Z, P\"` to identify the exact command classes registering these shortcuts.",
+        "Inspect other shortcuts in the same toolbar group (e.g., Move, Rotate, Scale, Offset, Mirror) to identify any potential overlapping multi-key prefix collisions.",
+        "Update the shortcut assignment (`sAccel`) for the Scale command (e.g., to an agreed non-conflicting sequence such as 'Z, S' or another sequence without prefix collisions).",
+        "If other shortcuts in the group are adjusted (like Mirror to 'Z, M'), ensure no new collisions are introduced against existing Sketcher shortcuts or global FreeCAD shortcuts.",
+        "Compile FreeCAD and open a sketch in the Sketcher workbench.",
+        "Verify by pressing the key sequences in order ('Z', then 'P' for Rotate, and the updated sequence for Scale) to ensure both commands execute cleanly without conflict."
       ],
       "confidence": "high",
       "first_seen": "2026-10-08T03:52:19.920984+00:00",
-      "processed_at": "2026-10-24T02:52:45.445003+00:00"
+      "processed_at": "2026-12-08T21:13:06.420616+00:00"
     },
     "24440": {
       "repo": "FreeCAD/FreeCAD",
@@ -623,6 +623,20 @@
         "blockers": [
           "Requires reproducing the TechDraw task panel interaction in the GUI"
         ],
+        "estimated_effort": "under_1h",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "32557": {
+      "updated_at": "2026-09-10T15:08:56Z",
+      "triaged_at": "2026-12-08T21:12:07.014282+00:00",
+      "verdict": {
+        "feasibility": "high",
+        "feasibility_reason": "The issue involves a simple keyboard shortcut conflict within a specific workbench (Sketcher), which can be resolved by changing the default shortcut assignment for the Scale tool in the configuration files or source code.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [],
         "estimated_effort": "under_1h",
         "worth_solving": true,
         "flagged_injection": false
