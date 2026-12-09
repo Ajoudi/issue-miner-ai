@@ -1,6 +1,6 @@
 {
   "repo": "blender/blender",
-  "generated_at": "2026-12-07T22:50:45.516745+00:00",
+  "generated_at": "2026-12-09T23:55:41.834601+00:00",
   "issues": {
     "160373": {
       "repo": "blender/blender",
@@ -311,19 +311,19 @@
   },
   "triage": {
     "149216": {
-      "updated_at": "2026-12-01T22:36:58+01:00",
-      "triaged_at": "2026-12-02T06:44:29.505301+00:00",
+      "updated_at": "2026-12-09T08:51:42+01:00",
+      "triaged_at": "2026-12-09T23:55:41.834523+00:00",
       "verdict": {
         "feasibility": "low",
-        "feasibility_reason": "This is a meta/tracking issue listing multiple subtasks and a broad module roadmap item for sculpt mode primitive tools.",
+        "feasibility_reason": "The issue is a large meta-issue outlining a massive feature set and several tasks for Sculpt Mode, much of which is already partially implemented or requires broader design decisions.",
         "self_contained": false,
         "needs_special_environment": false,
         "blockers": [
-          "Vague requirements spanning multiple unlinked sub-tasks",
-          "Lacks concrete implementation steps for a single isolated fix"
+          "Vague scope spanning multiple tasks",
+          "Meta issue with unchecked sub-tasks and lacking specific reproduction or single code fix"
         ],
         "estimated_effort": "multi_day",
-        "worth_solving": true,
+        "worth_solving": false,
         "flagged_injection": false
       }
     },
@@ -344,16 +344,16 @@
       }
     },
     "159408": {
-      "updated_at": "2026-12-04T20:42:39+01:00",
-      "triaged_at": "2026-12-05T17:46:02.395153+00:00",
+      "updated_at": "2026-12-08T17:47:24+01:00",
+      "triaged_at": "2026-12-09T23:55:41.834547+00:00",
       "verdict": {
-        "feasibility": "low",
-        "feasibility_reason": "This is a meta-issue tracking a broad, non-exhaustive list of disparate inconsistencies across many different subsystems and UI areas of Blender. It is not a single self-contained bug fix and requires numerous independent design decisions and changes across various C/Python source files.",
+        "feasibility": "medium",
+        "feasibility_reason": "The issue provides a long, open-ended list of UI property initial vs default value mismatches across many distinct modules and datablocks in Blender. While individual items might be easy to fix, the issue as a whole is a sprawling meta-list lacking a single concrete bug location or clear instructions for all entries.",
         "self_contained": false,
         "needs_special_environment": false,
         "blockers": [
-          "Meta-issue spanning multiple unrelated Blender subsystems",
-          "Requires individual design confirmation for each property's correct default value"
+          "Sprawling list across numerous disparate UI areas and properties",
+          "Requires checking and fixing each property individually"
         ],
         "estimated_effort": "multi_day",
         "worth_solving": true,

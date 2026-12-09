@@ -1,6 +1,6 @@
 {
   "repo": "FreeCAD/FreeCAD",
-  "generated_at": "2026-12-08T21:13:06.420687+00:00",
+  "generated_at": "2026-12-09T23:55:05.829180+00:00",
   "issues": {
     "24238": {
       "repo": "FreeCAD/FreeCAD",
@@ -638,6 +638,90 @@
         "needs_special_environment": false,
         "blockers": [],
         "estimated_effort": "under_1h",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "19255": {
+      "updated_at": "2026-12-01T23:47:55Z",
+      "triaged_at": "2026-12-09T23:55:05.829054+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Improving error messages from 3rd party OpenCASCADE (OCC) kernel operations like BRep_API requires a thorough audit and refactoring of multiple modeling tools to catch specific exception types and map them to user-friendly advice. This requires deep domain knowledge of OCC and FreeCAD's part workbench design decisions.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires design decisions on how to categorize and translate generic OCC errors",
+          "Spans multiple modeling tools across the Part/PartDesign workbenches"
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "15198": {
+      "updated_at": "2026-11-15T11:00:53Z",
+      "triaged_at": "2026-12-09T23:55:05.829101+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "The issue involves clipboard integration bugs under Wayland/XWayland with Qt clipboard ownership. It relates to platform-specific windowing system interactions and Qt version behaviors rather than a simple localized bug.",
+        "self_contained": false,
+        "needs_special_environment": true,
+        "blockers": [
+          "Requires a Linux desktop environment running Wayland to reproduce and verify",
+          "Involves complex interactions between Qt clipboard implementation and Wayland compositors"
+        ],
+        "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "19326": {
+      "updated_at": "2026-09-12T14:45:00Z",
+      "triaged_at": "2026-12-09T23:55:05.829111+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "Dealing with large coordinates during DXF import requires designing a user-facing dialog or automated heuristic to propose a delta vector / shift origin. While the code for DXF import is accessible in Python/C++, designing the UX for coordinate shifting needs careful consideration.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Needs UX design consensus on how to prompt the user for a coordinate offset/delta vector during import"
+        ],
+        "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "6091": {
+      "updated_at": "2026-09-04T16:05:46Z",
+      "triaged_at": "2026-12-09T23:55:05.829118+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Fixing Arch_Space boundaries for non-convex shapes requires changing fundamental geometric algorithms used for space object generation (either switching to closed shape composition or convex segmentation). This is an algorithmic challenge with significant potential for regressions.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires complex geometric algorithm redesign for BIM space objects",
+          "High risk of breaking existing models with convex spaces"
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "9888": {
+      "updated_at": "2026-09-04T16:06:33Z",
+      "triaged_at": "2026-12-09T23:55:05.829123+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "The issue lists multiple distinct SVG rendering inaccuracies involving text height, dimension arrows, text alignment/position, and off-plane rendering for Draft annotations in TechDraw/Arch/Draft modules. It lacks a singular focused fix and spans multiple rendering pathways.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Multiple distinct sub-issues lumped into a single report",
+          "Requires deep familiarity with SVG export and rendering logic across Draft and TechDraw modules"
+        ],
+        "estimated_effort": "multi_day",
         "worth_solving": true,
         "flagged_injection": false
       }

@@ -1,6 +1,6 @@
 {
   "repo": "duckdb/duckdb",
-  "generated_at": "2026-12-08T21:10:03.744988+00:00",
+  "generated_at": "2026-12-09T23:59:17.913797+00:00",
   "issues": {
     "13069": {
       "repo": "duckdb/duckdb",
@@ -837,6 +837,23 @@
         ],
         "estimated_effort": "under_1h",
         "worth_solving": false,
+        "flagged_injection": false
+      }
+    },
+    "11817": {
+      "updated_at": "2026-07-02T04:16:19Z",
+      "triaged_at": "2026-12-09T23:59:17.913725+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "The issue describes a complex memory management and buffering problem during partitioned writes to S3 where the total memory consumption scales unexpectedly high with the number of partitions. Resolving this requires deep knowledge of DuckDB's internal data chunk streaming, partition writing state management, and S3 block buffering architecture, which is difficult without prior codebase familiarity.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires deep familiarity with DuckDB's execution engine, specifically partitioned copy operators and memory tracking.",
+          "Requires mocking or accessing an S3-compatible storage backend to reproduce and test the fix reliably."
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
         "flagged_injection": false
       }
     }
