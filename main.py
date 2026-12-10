@@ -15,6 +15,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+import requests
 import yaml
 
 from src import ai_engine, fetchers, generator, scoring, store
@@ -181,6 +182,10 @@ def run(no_ai: bool = False) -> int:
             print(f"\n[fatal] Gemini is misconfigured — aborting run.\n  {e}")
             exit_code = 1
             break
+        except requests.RequestException as e:
+            # One forge being slow/down must not cost every repo after it.
+            # Data already gathered for this repo was saved by _process_repo.
+            print(f"\n[warn] {repo_cfg['name']}: network error after retries — skipping repo this run.\n  {str(e)[:200]}")
 
     print()
     for stage, st in ai_engine.STATS.items():
