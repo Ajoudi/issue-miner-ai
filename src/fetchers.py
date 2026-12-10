@@ -24,6 +24,8 @@ import time
 from typing import Any, Callable
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 SEARCH_URL = "https://api.github.com/search/issues"
 API_ROOT = "https://api.github.com"
@@ -42,11 +44,35 @@ def normalize_tier(tier: str) -> str:
     return (m.group(1) if m else tier).strip()
 
 
+# Transient network failures (a read timeout, a dropped connection, a 502/503/
+# 504 from an overloaded forge) are retried with backoff (2s, 4s, 8s) on every
+# session. One slow response from projects.blender.org once crashed a whole run
+# (2026-12-08), taking the remaining repos down with it.
+_RETRY = Retry(
+    total=3,
+    connect=3,
+    read=3,
+    status=3,
+    backoff_factor=2,
+    status_forcelist=(502, 503, 504),
+    allowed_methods=frozenset({"GET"}),
+    raise_on_status=False,  # hand the final 5xx back; callers already check status_code
+)
+
+
+def _session() -> requests.Session:
+    s = requests.Session()
+    adapter = HTTPAdapter(max_retries=_RETRY)
+    s.mount("https://", adapter)
+    s.mount("http://", adapter)
+    return s
+
+
 # --------------------------------------------------------------------------- #
 # GitHub
 # --------------------------------------------------------------------------- #
 def _gh_session() -> requests.Session:
-    s = requests.Session()
+    s = _session()
     s.headers.update(
         {
             "Accept": "application/vnd.github+json",
@@ -120,7 +146,7 @@ def _gh_fetch(repo: str, tiers: list[str], pool_size: int, updated_after: str | 
 # Gitea (projects.blender.org and friends)
 # --------------------------------------------------------------------------- #
 def _gitea_session() -> requests.Session:
-    s = requests.Session()
+    s = _session()
     s.headers.update({"Accept": "application/json", "User-Agent": USER_AGENT})
     # Optional — the public instances we target need no auth, but a token lifts
     # anonymous rate limits if the instance enforces them.
@@ -158,7 +184,10 @@ def _gitea_is_unassigned(item: dict[str, Any]) -> bool:
 def _gitea_reactions(session: requests.Session, api: str, number: int) -> tuple[int, int]:
     """(total, thumbs_up) for one issue. Gitea returns one object per reacting
     user (or null), so the counts are just list lengths."""
-    resp = session.get(f"{api}/issues/{number}/reactions", timeout=30)
+    try:
+        resp = session.get(f"{api}/issues/{number}/reactions", timeout=30)
+    except requests.RequestException:
+        return 0, 0  # demand signal is a nice-to-have; never fail the repo over it
     if resp.status_code != 200:
         return 0, 0
     data = resp.json() or []
@@ -242,10 +271,13 @@ def state_checker(repo_cfg: dict[str, Any]) -> Callable[[str, int], str | None]:
     session = _gitea_session() if forge == "gitea" else _gh_session()
 
     def check(repo: str, number: int) -> str | None:
-        if forge == "gitea":
-            resp = session.get(f"{_gitea_api(host, repo)}/issues/{number}", timeout=30)
-        else:
-            resp = _get(session, f"{API_ROOT}/repos/{repo}/issues/{number}")
+        try:
+            if forge == "gitea":
+                resp = session.get(f"{_gitea_api(host, repo)}/issues/{number}", timeout=30)
+            else:
+                resp = _get(session, f"{API_ROOT}/repos/{repo}/issues/{number}")
+        except requests.RequestException:
+            return None  # unreachable right now: keep the record, re-check next run
         if resp.status_code == 200:
             return resp.json().get("state")
         if resp.status_code == 404:
@@ -261,11 +293,14 @@ def fetch_comments(repo_cfg: dict[str, Any], number: int, limit: int) -> list[st
     if limit <= 0:
         return []
     repo = repo_cfg["name"]
-    if repo_cfg.get("forge") == "gitea":
-        api = _gitea_api(repo_cfg.get("host", ""), repo)
-        resp = _gitea_session().get(f"{api}/issues/{number}/comments", params={"limit": limit}, timeout=30)
-    else:
-        resp = _get(_gh_session(), f"{API_ROOT}/repos/{repo}/issues/{number}/comments", {"per_page": limit})
+    try:
+        if repo_cfg.get("forge") == "gitea":
+            api = _gitea_api(repo_cfg.get("host", ""), repo)
+            resp = _gitea_session().get(f"{api}/issues/{number}/comments", params={"limit": limit}, timeout=30)
+        else:
+            resp = _get(_gh_session(), f"{API_ROOT}/repos/{repo}/issues/{number}/comments", {"per_page": limit})
+    except requests.RequestException:
+        return []  # blueprint without comments beats no blueprint
     if resp.status_code != 200:
         return []
     return [c.get("body") or "" for c in (resp.json() or [])][:limit]
