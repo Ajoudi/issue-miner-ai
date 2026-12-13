@@ -1,6 +1,6 @@
 {
   "repo": "langfuse/langfuse",
-  "generated_at": "2026-12-12T02:10:44.809756+00:00",
+  "generated_at": "2026-12-13T00:56:00.414552+00:00",
   "issues": {
     "15280": {
       "repo": "langfuse/langfuse",
@@ -720,6 +720,67 @@
       "confidence": "high",
       "first_seen": "2026-11-02T03:40:44.484235+00:00",
       "processed_at": "2026-11-02T03:40:44.484235+00:00"
+    },
+    "21991": {
+      "repo": "langfuse/langfuse",
+      "number": 21991,
+      "title": "MCP server: long tool names exceed 64 characters once clients prefix them",
+      "source_url": "https://github.com/langfuse/langfuse/issues/21991",
+      "labels": [
+        "bug",
+        "feat-mcp"
+      ],
+      "reactions": 2,
+      "created_at": "2026-12-12T04:53:00Z",
+      "updated_at": "2026-12-12T14:02:20Z",
+      "need_score": 10.6,
+      "feasibility": "high",
+      "feasibility_reason": "The issue clearly identifies specific tool names that are too long when prefixed by MCP clients. Shortening these tool names or providing shorter aliases is a straightforward refactoring task within the MCP server codebase without requiring deep architectural changes.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [],
+      "estimated_effort": "under_1h",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-latest",
+      "problem_summary": "MCP server tool names combined with client-side prefixes (such as 'mcp__<server>__') exceed the 64-character limit enforced by certain LLM providers (e.g., OpenAI API), resulting in 400 validation errors.",
+      "root_cause_hypothesis": "Several Langfuse MCP tools have descriptive camelCase names of 30+ characters. When clients like Claude Code or Cursor prefix tools with 'mcp__<server-name>__' (typically 15-25 characters), the combined tool identifier exceeds the 64-character limit imposed by model function/tool definitions.",
+      "suggested_approach": "Shorten the excessively long MCP tool names directly or provide shorter aliases while keeping tool names strictly below a defined threshold (e.g., <= 32 characters or max 35 characters). Add a test asserting all registered MCP tool names remain under the threshold.",
+      "likely_areas": [
+        "packages/mcp/src",
+        "packages/mcp/src/tools",
+        "packages/mcp/tests"
+      ],
+      "prerequisites": [
+        "Review existing MCP server tool definitions and how tools are registered and called.",
+        "Verify whether existing clients rely strictly on the old names (to determine whether aliases or straight renames are preferred)."
+      ],
+      "implementation_steps": [
+        "Locate the MCP server tool definitions, specifically identifying all tools exceeding ~25-30 characters (such as attachEvaluatorToEvaluationRule, detachEvaluatorFromEvaluationRule, batchCreateAnnotationQueueItems, createAnnotationQueueAssignment).",
+        "Introduce concise names (e.g. attachEvaluatorToRule, detachEvaluatorFromRule, batchCreateQueueItems, createQueueAssignment) either as replacements or as short aliases while maintaining backwards compatibility for existing call handlers.",
+        "If using aliasing or mapping, update the tool dispatch mechanism so incoming requests matching both legacy long names and new short names resolve to the appropriate handler function.",
+        "Ensure documentation and tool descriptions accurately reflect the shortened tool names.",
+        "Add a unit test in the MCP test suite iterating over all registered tools and asserting that `tool.name.length <= 32` (or whatever threshold guarantees safe prefixing under 64 characters)."
+      ],
+      "confidence": "high",
+      "first_seen": "2026-12-13T00:56:00.414453+00:00",
+      "processed_at": "2026-12-13T00:56:00.414453+00:00"
+    }
+  },
+  "triage": {
+    "21991": {
+      "updated_at": "2026-12-12T14:02:20Z",
+      "triaged_at": "2026-12-13T00:55:23.274631+00:00",
+      "verdict": {
+        "feasibility": "high",
+        "feasibility_reason": "The issue clearly identifies specific tool names that are too long when prefixed by MCP clients. Shortening these tool names or providing shorter aliases is a straightforward refactoring task within the MCP server codebase without requiring deep architectural changes.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [],
+        "estimated_effort": "under_1h",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
     }
   }
 }

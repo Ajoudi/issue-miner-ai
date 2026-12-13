@@ -1,6 +1,6 @@
 {
   "repo": "blender/blender",
-  "generated_at": "2026-12-12T02:13:25.691701+00:00",
+  "generated_at": "2026-12-13T00:57:02.481370+00:00",
   "issues": {
     "160373": {
       "repo": "blender/blender",
@@ -465,6 +465,23 @@
           "Familiarity with Blender's custom event handling and console text widget implementation required"
         ],
         "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "141025": {
+      "updated_at": "2026-12-12T07:16:41+01:00",
+      "triaged_at": "2026-12-13T00:57:02.481301+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "The issue requires a UI redesign and a new UX flow for custom transforms, replacing existing controls with a UIList or TreeView, which involves design decisions and affects core user interface and modeling workflows.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires UI/UX design decisions from maintainers",
+          "Scope spans UI layout refactoring and potential operator updates"
+        ],
+        "estimated_effort": "multi_day",
         "worth_solving": true,
         "flagged_injection": false
       }
