@@ -1,6 +1,6 @@
 {
   "repo": "blender/blender",
-  "generated_at": "2026-12-13T00:57:02.481370+00:00",
+  "generated_at": "2026-12-14T00:34:01.203606+00:00",
   "issues": {
     "160373": {
       "repo": "blender/blender",
@@ -225,38 +225,37 @@
       "updated_at": "2026-10-29T01:30:38+01:00",
       "need_score": 16.0,
       "feasibility": "medium",
-      "feasibility_reason": "The issue involves keymap configurations specifically for the new Grease Pencil architecture introduced or changed recently in Blender 4.3/4.4. While reproducing steps are clear, finding the exact keymap conflict or context mismatch in the industry-compatible keymap configuration requires navigating Blender's internal keymap operator definitions and tool systems.",
+      "feasibility_reason": "The issue involves keymap configurations specific to the new Grease Pencil system (introduced or refactored in Blender 4.3/4.4) under the Industry Compatible keymap profile. While reproducible and specific, it requires navigating Blender's complex keymap and operator system for Grease Pencil edit/sculpt modes.",
       "self_contained": true,
       "needs_special_environment": false,
-      "blockers": [
-        "Familiarity with Blender's keymap system and the specific changes made to Grease Pencil in Blender 4.3+"
-      ],
+      "blockers": [],
       "estimated_effort": "half_day",
       "worth_solving": true,
       "flagged_injection": false,
-      "problem_summary": "In Blender 4.3+, using the Industry Compatible keymap with Grease Pencil in Edit Mode assigns default Blender bindings (such as W opening a context menu) instead of standard Industry Compatible bindings (W for Move, E for Rotate, R for Scale).",
-      "root_cause_hypothesis": "The Grease Pencil architecture rewrite (Grease Pencil v3) in Blender 4.3 introduced new or updated keymap spaces (e.g., Grease Pencil Edit Mode / Sculpt Mode keymaps), but the Industry Compatible keymap definition in scripts/presets/keyconfig/keymap_data/industry_compatible_data.py was not updated to register transform tool bindings (W/E/R) for the new Grease Pencil edit mode.",
-      "suggested_approach": "Update the Industry Compatible keymap definition file to define keymap entries for Grease Pencil edit mode and related modes. Ensure standard transform tool shortcuts (W for wm.tool_set_by_id with builtin.move, E for builtin.rotate, R for builtin.scale) match the behavior of standard Mesh/Curve edit modes in the Industry Compatible configuration.",
+      "blueprint_model": "gemini-flash-latest",
+      "problem_summary": "In Blender's Industry Compatible keymap, Grease Pencil edit mode and sculpt mode have missing or misconfigured shortcuts (e.g., W, E, and R do not activate Move, Rotate, and Scale tools, and Ctrl does not toggle the eraser in sculpt mode) following the Grease Pencil v3 transition.",
+      "root_cause_hypothesis": "The Grease Pencil v3 ('Grease Pencil Next') overhaul introduced in Blender 4.3 updated modal states, tool IDs, and keymap spaces for Grease Pencil. The Industry Compatible keymap configuration ('industry_compatible_data.py') was not updated to register the appropriate key bindings for the new Grease Pencil edit and sculpt modes, leaving fallback or default context menu bindings active on W/E/R.",
+      "suggested_approach": "Update 'industry_compatible_data.py' to define keymaps for the new Grease Pencil modes (specifically Grease Pencil Edit Mode and Grease Pencil Sculpt Mode). Ensure standard Industry Compatible tool shortcuts (W for Move, E for Rotate, R for Scale via 'wm.tool_set_by_id') and sculpt mode interactions (Ctrl toggle for eraser) are registered consistently with other 3D viewport edit modes.",
       "likely_areas": [
         "release/scripts/presets/keyconfig/keymap_data/industry_compatible_data.py",
         "release/scripts/presets/keyconfig/keymap_data/blender_default.py"
       ],
       "prerequisites": [
-        "Working local Blender development build or script environment",
-        "Understanding of Blender's keyconfig definitions and how wm.tool_set_by_id operates",
-        "Familiarity with Grease Pencil edit mode tool identifiers in Blender 4.3+"
+        "Basic knowledge of Blender's Python keymap registration system and keyconfig presets.",
+        "Familiarity with the Industry Compatible keymap conventions (Q/W/E/R paradigm).",
+        "Working Blender build or development environment capable of running script changes."
       ],
       "implementation_steps": [
-        "Inspect release/scripts/presets/keyconfig/keymap_data/industry_compatible_data.py to identify how 3D View Edit Mode transform tool shortcuts (W, E, R) are mapped for other object types (e.g., Mesh, Curve).",
-        "Check how Grease Pencil Edit Mode and Sculpt Mode keymaps are defined in blender_default.py for Blender 4.3+ (e.g., 'Grease Pencil Edit Mode' or 'Grease Pencil' keymap categories).",
-        "In industry_compatible_data.py, add or update the keymap configuration for Grease Pencil Edit Mode to map 'W', 'E', and 'R' keys with 'PRESS' to 'wm.tool_set_by_id' with names 'builtin.move', 'builtin.rotate', and 'builtin.scale' respectively.",
-        "Verify whether the context menu shortcut mapped to 'W' in Grease Pencil Edit Mode can be remapped to right-click or removed in the Industry Compatible configuration.",
-        "If applicable, inspect sculpt mode brush settings in industry_compatible_data.py to verify and map Ctrl-modifier behaviors for brush inversion / eraser switching.",
-        "Launch Blender, activate the Industry Compatible keymap under Preferences > Keymap, create a Grease Pencil object, switch to Edit Mode, and verify that pressing W, E, and R selects Move, Rotate, and Scale tools respectively without triggering context menus."
+        "Inspect 'industry_compatible_data.py' to compare existing Grease Pencil keymap definitions (such as 'Grease Pencil', 'Grease Pencil Edit Mode', or 'Grease Pencil Sculpt Mode') against 'blender_default.py' and mesh edit mode in 'industry_compatible_data.py'.",
+        "Identify the new Grease Pencil v3 keymap identifiers and context names used in Blender 4.3+.",
+        "Add or update the keymap section for Grease Pencil Edit Mode in 'industry_compatible_data.py' so that W maps to 'builtin.move', E maps to 'builtin.rotate', and R maps to 'builtin.scale' via 'wm.tool_set_by_id'.",
+        "Add or update brush modifier shortcuts in Grease Pencil Sculpt Mode (e.g., mapping Ctrl to invert/eraser behavior or modal toggle).",
+        "Verify that conflicting bindings in Grease Pencil edit mode (like context menus mapped to W) are removed or remapped according to IC keymap conventions.",
+        "Launch Blender, activate the Industry Compatible keymap preset in Preferences -> Keymap, enter Grease Pencil Edit Mode and Sculpt Mode, and test W, E, R, and Ctrl brush behaviors."
       ],
       "confidence": "high",
       "first_seen": "2026-10-29T04:11:45.071681+00:00",
-      "processed_at": "2026-10-29T04:11:45.071681+00:00"
+      "processed_at": "2026-12-14T00:34:01.203536+00:00"
     },
     "155765": {
       "repo": "blender/blender",
@@ -482,6 +481,20 @@
           "Scope spans UI layout refactoring and potential operator updates"
         ],
         "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "138527": {
+      "updated_at": "2026-10-29T01:30:38+01:00",
+      "triaged_at": "2026-12-14T00:33:29.445907+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "The issue involves keymap configurations specific to the new Grease Pencil system (introduced or refactored in Blender 4.3/4.4) under the Industry Compatible keymap profile. While reproducible and specific, it requires navigating Blender's complex keymap and operator system for Grease Pencil edit/sculpt modes.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [],
+        "estimated_effort": "half_day",
         "worth_solving": true,
         "flagged_injection": false
       }
