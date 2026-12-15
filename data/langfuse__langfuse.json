@@ -1,6 +1,6 @@
 {
   "repo": "langfuse/langfuse",
-  "generated_at": "2026-12-14T00:34:40.783681+00:00",
+  "generated_at": "2026-12-15T06:13:06.687486+00:00",
   "issues": {
     "15280": {
       "repo": "langfuse/langfuse",
@@ -766,7 +766,9 @@
       ],
       "confidence": "high",
       "first_seen": "2026-12-13T00:56:00.414453+00:00",
-      "processed_at": "2026-12-14T00:34:40.783606+00:00"
+      "processed_at": "2026-12-14T00:34:40.783606+00:00",
+      "resolved": true,
+      "resolved_at": "2026-12-15T06:13:06.686642+00:00"
     }
   },
   "triage": {

@@ -1,6 +1,6 @@
 {
   "repo": "blender/blender",
-  "generated_at": "2026-12-14T00:34:01.203606+00:00",
+  "generated_at": "2026-12-15T06:12:51.091172+00:00",
   "issues": {
     "160373": {
       "repo": "blender/blender",
@@ -306,23 +306,76 @@
       "confidence": "high",
       "first_seen": "2026-11-01T03:41:37.559528+00:00",
       "processed_at": "2026-11-01T03:41:37.559528+00:00"
+    },
+    "167612": {
+      "repo": "blender/blender",
+      "number": 167612,
+      "title": "Sculpt Mode: Topology Automasking geodesic behavior inconsistent across anchored brushes",
+      "source_url": "https://projects.blender.org/blender/blender/issues/167612",
+      "labels": [
+        "Meta/Good First Issue",
+        "Module/Sculpt, Paint & Texture",
+        "Severity/Normal",
+        "Status/Confirmed",
+        "Type/Bug"
+      ],
+      "reactions": 0,
+      "created_at": "2026-12-03T13:54:05+01:00",
+      "updated_at": "2026-12-15T05:15:43+01:00",
+      "need_score": 16.0,
+      "feasibility": "medium",
+      "feasibility_reason": "The bug report describes an inconsistency in topology automasking (geodesic behavior) between anchored/grab and snake hook brushes in sculpt mode. While a confirmed bug, investigating and fixing brush-specific automasking code in Blender's sculpt module requires familiarity with C/C++ brush evaluation and geodesic calculations.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [
+        "Requires deep familiarity with Blender's sculpt brush and automasking implementation"
+      ],
+      "estimated_effort": "half_day",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-latest",
+      "problem_summary": "Topology automasking behaves inconsistently across different sculpt brushes (e.g., Grab vs. Snake Hook), causing brushes like Snake Hook to deform disconnected geometry or ignore geodesic distance constraints when topology automasking is active.",
+      "root_cause_hypothesis": "Certain brushes compute deformation factors or active vertex sets independently of the centralized topology automasking cache/factors, or they bypass the geodesic automasking factor calculation in their per-vertex deformation step (e.g., in Snake Hook or specialized deformation kernels where automasking factor arrays are either unapplied or not properly sampled from the initial hit location).",
+      "suggested_approach": "Audit how sculpt automasking factors (specifically topology/geodesic automasking) are queried and factored into vertex deformation across brush implementations. Standardize brush deformation kernels (such as Snake Hook, Thumb, Elastic Deform) to sample and apply the cached topology automasking factor array produced during stroke evaluation.",
+      "likely_areas": [
+        "source/blender/editors/sculpt_paint/sculpt_automasking.cc",
+        "source/blender/editors/sculpt_paint/sculpt_automasking.hh",
+        "source/blender/editors/sculpt_paint/sculpt_snake_hook.cc",
+        "source/blender/editors/sculpt_paint/sculpt.cc",
+        "source/blender/editors/sculpt_paint/intern/sculpt_intern.hh"
+      ],
+      "prerequisites": [
+        "A working Blender C++ build environment with sculpt mode debugging tools enabled.",
+        "Understanding of SculptSession automasking cache data structures (AutomaskingCache, geodesic distance vs connected component topology automask)."
+      ],
+      "implementation_steps": [
+        "Inspect `source/blender/editors/sculpt_paint/sculpt_automasking.cc` to see how topology automasking factors (`BRUSH_AUTOMASKING_TOPOLOGY`) are computed for Grab vs other brush types.",
+        "Compare the vertex transformation step in `sculpt_grab.cc` with `sculpt_snake_hook.cc` (and other similar brushes) to identify where automasking factors are queried or applied.",
+        "Verify whether Snake Hook or anchored strokes recompute neighbor search regions without taking the initial automasking flood-fill/geodesic factors into account.",
+        "Update the deformation loop in the affected brushes to scale vertex displacement by the topology automasking factor, ensuring vertices disconnected or outside the geodesic range receive zero influence.",
+        "Test with various brush types (Grab, Snake Hook, Elastic Deform, Draw) on multi-part meshes (e.g., disconnected components or thin thin-walled geometries with close spatial proximity) to verify topology automasking works consistently.",
+        "Verify performance does not regress during dynamic topology or multires stroke playback."
+      ],
+      "confidence": "high",
+      "first_seen": "2026-12-15T06:12:51.091107+00:00",
+      "processed_at": "2026-12-15T06:12:51.091107+00:00"
     }
   },
   "triage": {
     "149216": {
-      "updated_at": "2026-12-09T08:51:42+01:00",
-      "triaged_at": "2026-12-09T23:55:41.834523+00:00",
+      "updated_at": "2026-12-15T04:49:19+01:00",
+      "triaged_at": "2026-12-15T06:10:04.598289+00:00",
       "verdict": {
         "feasibility": "low",
-        "feasibility_reason": "The issue is a large meta-issue outlining a massive feature set and several tasks for Sculpt Mode, much of which is already partially implemented or requires broader design decisions.",
+        "feasibility_reason": "This is a meta/tracking issue listing multiple high-level tasks, design decisions, and dependent pull requests (e.g., !152856) for adding a major feature set to Blender's Sculpt Mode. It is too broad and lacks specific bug-fix reproduction steps.",
         "self_contained": false,
         "needs_special_environment": false,
         "blockers": [
-          "Vague scope spanning multiple tasks",
-          "Meta issue with unchecked sub-tasks and lacking specific reproduction or single code fix"
+          "Meta-issue describing a broad feature project rather than a specific bug fix",
+          "Requires design decisions and spans multiple sub-tasks"
         ],
         "estimated_effort": "multi_day",
-        "worth_solving": false,
+        "worth_solving": true,
         "flagged_injection": false
       }
     },
@@ -494,6 +547,22 @@
         "self_contained": true,
         "needs_special_environment": false,
         "blockers": [],
+        "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "167612": {
+      "updated_at": "2026-12-15T05:15:43+01:00",
+      "triaged_at": "2026-12-15T06:10:04.598318+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "The bug report describes an inconsistency in topology automasking (geodesic behavior) between anchored/grab and snake hook brushes in sculpt mode. While a confirmed bug, investigating and fixing brush-specific automasking code in Blender's sculpt module requires familiarity with C/C++ brush evaluation and geodesic calculations.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires deep familiarity with Blender's sculpt brush and automasking implementation"
+        ],
         "estimated_effort": "half_day",
         "worth_solving": true,
         "flagged_injection": false
