@@ -1,6 +1,6 @@
 {
   "repo": "ClickHouse/ClickHouse",
-  "generated_at": "2026-12-15T06:09:34.270356+00:00",
+  "generated_at": "2026-12-16T04:08:34.206275+00:00",
   "issues": {
     "80561": {
       "repo": "ClickHouse/ClickHouse",
@@ -288,7 +288,9 @@
       ],
       "confidence": "high",
       "first_seen": "2026-08-25T00:50:32.843478+00:00",
-      "processed_at": "2026-08-25T00:50:32.843478+00:00"
+      "processed_at": "2026-08-25T00:50:32.843478+00:00",
+      "resolved": true,
+      "resolved_at": "2026-12-16T04:08:32.302415+00:00"
     },
     "65251": {
       "repo": "ClickHouse/ClickHouse",
