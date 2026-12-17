@@ -1,6 +1,6 @@
 {
   "repo": "blender/blender",
-  "generated_at": "2026-12-16T19:18:18.520223+00:00",
+  "generated_at": "2026-12-17T15:37:53.221688+00:00",
   "issues": {
     "160373": {
       "repo": "blender/blender",
@@ -396,16 +396,16 @@
       }
     },
     "159408": {
-      "updated_at": "2026-12-10T10:23:47+01:00",
-      "triaged_at": "2026-12-11T02:21:44.464644+00:00",
+      "updated_at": "2026-12-17T12:23:03+01:00",
+      "triaged_at": "2026-12-17T15:37:53.221602+00:00",
       "verdict": {
         "feasibility": "low",
-        "feasibility_reason": "This is a meta/tracking issue listing dozens or hundreds of inconsistent default vs initial values across many different subsystems in Blender. It is not a single self-contained bug fix and requires individual design decisions or fixes for each property.",
+        "feasibility_reason": "The issue describes a massive, project-wide meta-bug tracking dozens or hundreds of inconsistent initial vs default values across numerous unrelated Blender subsystems (preferences, renderers, constraints, various datablocks, etc.). It lacks a single, well-scoped reproduction and requires countless design decisions or individual fixes for each property.",
         "self_contained": false,
         "needs_special_environment": false,
         "blockers": [
-          "Issue is a tracking list spanning many different UI areas and code modules",
-          "Lacks specific actionable instructions for a single bug"
+          "Vague, meta-issue scope covering countless disparate subsystems",
+          "Requires individual design/correctness decisions for each property's initial vs default value"
         ],
         "estimated_effort": "multi_day",
         "worth_solving": false,

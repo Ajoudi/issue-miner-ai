@@ -1,6 +1,6 @@
 {
   "repo": "duckdb/duckdb",
-  "generated_at": "2026-12-16T19:21:13.140943+00:00",
+  "generated_at": "2026-12-17T15:43:45.106162+00:00",
   "issues": {
     "13069": {
       "repo": "duckdb/duckdb",
@@ -516,42 +516,41 @@
       "labels": [
         "reproduced"
       ],
-      "reactions": 7,
+      "reactions": 9,
       "created_at": "2026-10-22T15:06:10Z",
-      "updated_at": "2026-12-16T11:40:59Z",
-      "need_score": 29.6,
+      "updated_at": "2026-12-16T22:23:01Z",
+      "need_score": 35.2,
       "feasibility": "high",
-      "feasibility_reason": "The issue explicitly identifies the problematic commit (84c0e6cebe) and the instruction causing the crash (vmovups, requiring AVX on a CPU that only supports SSE4.2), making it straightforward to revert or adjust the build flags.",
+      "feasibility_reason": "The issue explicitly identifies the problematic commit (84c0e6cebe) and the instruction causing the crash (vmovups, requiring AVX/SSE vector extensions on a CPU that lacks them). Reverting or adjusting the compilation flags/target architecture for the release build resolves the problem.",
       "self_contained": true,
       "needs_special_environment": false,
       "blockers": [],
       "estimated_effort": "under_1h",
       "worth_solving": true,
       "flagged_injection": false,
-      "blueprint_model": "gemini-flash-lite-latest",
-      "problem_summary": "DuckDB 2.0 crashes on startup with an 'Illegal instruction' (SIGILL) error on CPUs that support SSE4.2 but lack AVX2/x86-64-v3 support (such as Pentium Silver N6000 or older VMs/processors), due to a recent build flag/optimization profile change.",
-      "root_cause_hypothesis": "A change in build configuration (referenced as commit 84c0e6cebe or optimization profile changes) raised the baseline target architecture for standard builds/wheels (e.g., to x86-64-v3 / AVX2), causing the compiler to emit AVX instructions (like vmovups) which fail on hardware or virtual machines supporting only lower instruction set levels (like x86-64-v2 or AVX-only).",
-      "suggested_approach": "Review the build configuration and optimization profiles for release binaries and wheels. Either adjust the baseline instruction set requirements back to a more conservative level (e.g., x86-64-v2 / SSE4.2) for standard x86_64 builds, implement dynamic dispatch for performance-critical kernels, or provide multiple distribution targets (e.g., generic vs. x86-64-v3 wheels/binaries) for Linux and other platforms.",
+      "blueprint_model": "gemini-flash-latest",
+      "problem_summary": "DuckDB v2.0 crashes with SIGILL (illegal instruction) on startup on x86-64 CPUs and VM environments that do not support AVX/AVX2 (such as Intel Pentium Silver, Ivy Bridge, or hypervisors using kvm64/x86-64-v2 profiles) due to release binaries being built with newer x86-64 microarchitecture flags (x86-64-v3).",
+      "root_cause_hypothesis": "Commit 84c0e6cebe introduced compiler optimization flags (likely setting the target architecture or optimization profile to x86-64-v3 or enabling AVX/AVX2 flags by default in CMakeLists.txt or release build configurations) across standard distribution builds (CLI binary, Python wheels), breaking binary compatibility for x86-64 hardware lacking AVX2.",
+      "suggested_approach": "Review and adjust the default target architecture configuration in CMake and CI release pipelines so standard prebuilt release artifacts maintain broad compatibility (targeting generic x86-64 / baseline x86-64-v1 or v2 without AVX2) unless an optimized variant or flag is explicitly chosen.",
       "likely_areas": [
         "CMakeLists.txt",
-        "scripts/",
-        "tools/pythonpackage/",
-        "Makefile"
+        "CMake/DuckDBOptimizationProfile.cmake",
+        ".github/workflows",
+        "tools/pythonpkg/setup.py"
       ],
       "prerequisites": [
-        "Access to a machine or CI environment with a CPU lacking AVX2 to reproduce the SIGILL crash",
-        "Familiarity with CMake build flags and target architectures for DuckDB"
+        "Access to a machine or VM without AVX2 (e.g., QEMU configured with -cpu kvm64 or core2duo) to reproduce SIGILL.",
+        "Git log inspect tools to inspect commit 84c0e6cebe and CMake build configurations for x86 architecture flags."
       ],
       "implementation_steps": [
-        "Investigate the flag changes introduced around commit 84c0e6cebe regarding DDUCKDB_OPTIMIZATION_PROFILE or compiler architecture flags (-march).",
-        "Determine whether standard distribution binaries/wheels should target x86-64-v2 (SSE4.2) for maximum compatibility or if multiple builds should be provided.",
-        "Update CMake configurations or release CI scripts to either lower the default target or build separate variants for x86-64-v2 and x86-64-v3.",
-        "Verify the fix by running the resulting binary or Python wheel on a non-AVX2 / x86-64-v2 CPU or via an emulator configuration.",
-        "Update documentation or release notes to clearly state any change in CPU instruction set requirements if a higher baseline is intentionally kept."
+        "Inspect commit 84c0e6cebe to determine which CMake flags or environment variables were modified (e.g., DUCKDB_OPTIMIZATION_PROFILE, -march=x86-64-v3, or AVX compiler flags).",
+        "Modify the CMake configuration so that the default build and release target architecture preserves backward compatibility for the standard target baseline (generic x86-64 or baseline compatible with older CPUs without AVX2).",
+        "Ensure distribution packages and packaging scripts (CLI release workflows, Python wheels, R, etc.) default to the compatible baseline architecture unless an architecture-specific build is explicitly requested.",
+        "Verify binary execution inside a CPU-constrained VM or under QEMU emulation (e.g., QEMU with CPU model core2duo or Nehalem) to confirm the compiled executable starts without triggering SIGILL."
       ],
       "confidence": "high",
       "first_seen": "2026-11-29T08:43:31.255969+00:00",
-      "processed_at": "2026-12-16T19:21:13.140878+00:00"
+      "processed_at": "2026-12-17T15:43:45.106082+00:00"
     },
     "57": {
       "repo": "duckdb/duckdb",
@@ -808,11 +807,11 @@
       }
     },
     "27691": {
-      "updated_at": "2026-12-16T11:40:59Z",
-      "triaged_at": "2026-12-16T19:18:45.168595+00:00",
+      "updated_at": "2026-12-16T22:23:01Z",
+      "triaged_at": "2026-12-17T15:40:07.839397+00:00",
       "verdict": {
         "feasibility": "high",
-        "feasibility_reason": "The issue explicitly identifies the problematic commit (84c0e6cebe) and the instruction causing the crash (vmovups, requiring AVX on a CPU that only supports SSE4.2), making it straightforward to revert or adjust the build flags.",
+        "feasibility_reason": "The issue explicitly identifies the problematic commit (84c0e6cebe) and the instruction causing the crash (vmovups, requiring AVX/SSE vector extensions on a CPU that lacks them). Reverting or adjusting the compilation flags/target architecture for the release build resolves the problem.",
         "self_contained": true,
         "needs_special_environment": false,
         "blockers": [],

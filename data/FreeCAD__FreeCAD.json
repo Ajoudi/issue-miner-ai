@@ -1,6 +1,6 @@
 {
   "repo": "FreeCAD/FreeCAD",
-  "generated_at": "2026-12-16T19:17:59.004782+00:00",
+  "generated_at": "2026-12-17T15:51:43.750349+00:00",
   "issues": {
     "24238": {
       "repo": "FreeCAD/FreeCAD",
@@ -369,41 +369,43 @@
       "updated_at": "2026-10-16T05:36:54Z",
       "need_score": 21.4,
       "feasibility": "medium",
-      "feasibility_reason": "The issue requests UX enhancements for list interactions (continuous selection mode like fillet/chamfer, keyboard shortcuts like Ctrl+A, Ctrl+Click, Shift+Click) across multiple PartDesign features. While well-defined, it involves diving into specific Qt task panels and UI implementations for PartDesign features which can be spread across multiple files.",
+      "feasibility_reason": "The issue requests UX improvements and standard list interactions (multi-selection, keyboard shortcuts, continuous selection mode like Fillet/Chamfer) across specific PartDesign task panels. While standard Qt list/selection behaviors are well-understood, mapping them to the specific custom task panels and feature operations in FreeCAD PartDesign requires familiarity with the task panel UI code and command routing.",
       "self_contained": true,
       "needs_special_environment": false,
       "blockers": [],
       "estimated_effort": "half_day",
       "worth_solving": true,
       "flagged_injection": false,
-      "problem_summary": "In PartDesign Pipe and Loft task panels, adding multiple edges/profiles requires repeatedly clicking the 'Add' button for each item, and the list widgets do not support standard multi-selection shortcuts (Ctrl+Click, Shift+Click, Ctrl+A).",
-      "root_cause_hypothesis": "TaskPipeParameters and related PartDesign task panels disable or reset selection mode after a single 3D selection rather than keeping the 'Add' mode active (checkable button mode like in DressUp/Fillet), and their list/tree widgets use default single-selection mode (QAbstractItemView::SingleSelection) instead of ExtendedSelection.",
-      "suggested_approach": "Update the Add/Remove buttons in TaskPipeParameters (and TaskLoftParameters/TaskPipeOrientation as applicable) to behave as toggle/checkable buttons or persist the selection mode until toggled off, matching the behavior of Fillet/Chamfer task dialogs. Additionally, configure the list/tree widgets to use QAbstractItemView::ExtendedSelection and handle multi-item removal/shortcuts.",
+      "blueprint_model": "gemini-flash-latest",
+      "problem_summary": "In PartDesign Additive/Subtractive Pipe and Loft task dialogs, adding edges or profiles requires clicking 'Add Edge'/'Add Section' before every selection, and the list widgets do not support standard multi-selection interactions (Ctrl+Click, Shift+Click, Ctrl+A).",
+      "root_cause_hypothesis": "The 'Add Edge' and 'Add Section' push buttons do not maintain an active selection state like the Fillet/Chamfer dress-up tools (which use checkable buttons/selection modes). Additionally, the underlying QListWidget instances are configured with QAbstractItemView::SingleSelection instead of ExtendedSelection, and list widgets lack key event handling for select all (Ctrl+A) or bulk deletion.",
+      "suggested_approach": "Update the QListWidget instances in TaskPipeParameters, TaskPipeOrientation, and related task panels to support ExtendedSelection. Make the 'Add Edge'/'Remove Edge' (or Add Section) buttons toggleable (checkable) so that selection mode stays active until explicitly toggled off, and ensure bulk selection and removal are handled cleanly.",
       "likely_areas": [
         "src/Mod/PartDesign/Gui/TaskPipeParameters.cpp",
         "src/Mod/PartDesign/Gui/TaskPipeParameters.h",
+        "src/Mod/PartDesign/Gui/TaskPipeParameters.ui",
         "src/Mod/PartDesign/Gui/TaskPipeOrientation.cpp",
+        "src/Mod/PartDesign/Gui/TaskPipeOrientation.h",
+        "src/Mod/PartDesign/Gui/TaskPipeOrientation.ui",
         "src/Mod/PartDesign/Gui/TaskLoftParameters.cpp",
-        "src/Mod/PartDesign/Gui/TaskLoftParameters.h",
         "src/Mod/PartDesign/Gui/TaskDressUpParameters.cpp"
       ],
       "prerequisites": [
-        "Working FreeCAD development environment capable of building PartDesign and GUI modules with Qt6/Qt5.",
-        "Familiarity with Qt QTreeWidget/QListWidget selection modes and FreeCAD Gui::SelectionObserver mechanism."
+        "Working FreeCAD C++ development and build environment with Qt 5/6 and PartDesign module enabled.",
+        "Familiarity with FreeCAD SelectionObserver / SelectionGate and Qt QListWidget / QAbstractItemView selection models."
       ],
       "implementation_steps": [
-        "Examine TaskDressUpParameters and TaskFillet to identify how continuous 3D selection is managed (checkable Add button and Gui::SelectionObserver callbacks).",
-        "Inspect TaskPipeParameters and TaskPipeOrientation: set the Add Edge / Add Profile buttons to checkable (setCheckable(true)) so users stay in 'Add' mode across multiple 3D clicks until toggled off.",
-        "Ensure Gui::SelectionObserver or SelectionFilter handles sequential picks while in 'Add' mode without clearing or disabling the active tool button after the first picked item.",
-        "Update the list/tree widgets (e.g., edge list, profile list, auxiliary curve list) to use setSelectionMode(QAbstractItemView::ExtendedSelection).",
-        "Update the 'Remove' button and key event handlers (e.g., Delete key) for the lists to support deleting multiple selected items simultaneously.",
-        "Review TaskLoftParameters for similar button and selection widget patterns, applying identical UX improvements for section selection.",
-        "Verify that Ctrl+A, Shift+Click, and Ctrl+Click work as expected within the list views and that continuous 3D view picking correctly appends items to the active feature.",
-        "Test edge cases such as cancelling the task dialog, switching modes, or picking invalid entities to ensure selections are properly discarded or handled gracefully."
+        "Inspect the UI forms (TaskPipeParameters.ui, TaskPipeOrientation.ui, TaskLoftParameters.ui) and set the list widgets' selectionMode to ExtendedSelection (either in Qt Designer or programmatically in the task panel constructors).",
+        "Check how PartDesign dress-up tools (Fillet, Chamfer) handle continuous selection via checkable QPushButtons/QToolButtons and selection observers.",
+        "Make the 'Add Edge', 'Remove Edge', and 'Add Section' buttons checkable in TaskPipeParameters and TaskPipeOrientation. When clicked, toggle the button state and maintain the SelectionGate/SelectionObserver active while checked.",
+        "Update the selection callback logic so that selecting edges in the 3D view adds them to the list without resetting the button state, allowing consecutive selections until the button is untoggled or another button is activated.",
+        "Enable multiple selection handling when removing items from the list: update the removal logic to iterate through all selected items in the QListWidget rather than only the current item.",
+        "Add key event handling (or standard QShortcut actions) for the list widgets to support 'Delete' to remove selected items and 'Ctrl+A' to select all items.",
+        "Test Additive and Subtractive Pipe (and Loft where applicable) by continuously picking multiple edges/sections in the 3D viewport, selecting multiple rows with Shift+Click/Ctrl+Click/Ctrl+A in the UI list, and verifying document recomputes cleanly."
       ],
       "confidence": "high",
       "first_seen": "2026-10-08T03:52:56.104019+00:00",
-      "processed_at": "2026-11-02T03:54:55.296700+00:00"
+      "processed_at": "2026-12-17T15:51:43.750284+00:00"
     },
     "32248": {
       "repo": "FreeCAD/FreeCAD",
@@ -722,6 +724,20 @@
           "Requires deep familiarity with SVG export and rendering logic across Draft and TechDraw modules"
         ],
         "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "24440": {
+      "updated_at": "2026-10-16T05:36:54Z",
+      "triaged_at": "2026-12-17T15:44:27.721867+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "The issue requests UX improvements and standard list interactions (multi-selection, keyboard shortcuts, continuous selection mode like Fillet/Chamfer) across specific PartDesign task panels. While standard Qt list/selection behaviors are well-understood, mapping them to the specific custom task panels and feature operations in FreeCAD PartDesign requires familiarity with the task panel UI code and command routing.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [],
+        "estimated_effort": "half_day",
         "worth_solving": true,
         "flagged_injection": false
       }
