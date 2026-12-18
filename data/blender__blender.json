@@ -1,6 +1,6 @@
 {
   "repo": "blender/blender",
-  "generated_at": "2026-12-17T15:37:53.221688+00:00",
+  "generated_at": "2026-12-18T16:04:51.460791+00:00",
   "issues": {
     "160373": {
       "repo": "blender/blender",
@@ -564,6 +564,23 @@
           "Requires deep familiarity with Blender's sculpt brush and automasking implementation"
         ],
         "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "71486": {
+      "updated_at": "2026-12-17T18:26:07+01:00",
+      "triaged_at": "2026-12-18T16:04:51.460725+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "The issue involves a significant design change across core add-on management and UI components (persisting preferences for disabled add-ons, adding a reset button, and redesigning the refresh button into a drop-down menu with cleanup options). It requires upstream design consensus and touches multiple subsystems without a concrete implementation blueprint.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires design decisions and UX approval for UI changes (replacing refresh button with a drop-down menu)",
+          "Needs careful handling of state persistence and memory management for disabled add-on preferences across sessions"
+        ],
+        "estimated_effort": "multi_day",
         "worth_solving": true,
         "flagged_injection": false
       }

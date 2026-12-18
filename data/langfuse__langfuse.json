@@ -1,6 +1,6 @@
 {
   "repo": "langfuse/langfuse",
-  "generated_at": "2026-12-17T15:39:58.764698+00:00",
+  "generated_at": "2026-12-18T16:01:23.857856+00:00",
   "issues": {
     "15280": {
       "repo": "langfuse/langfuse",
@@ -782,10 +782,10 @@
       ],
       "reactions": 1,
       "created_at": "2026-12-17T08:16:58Z",
-      "updated_at": "2026-12-17T08:17:46Z",
-      "need_score": 2.8,
+      "updated_at": "2026-12-18T00:48:06Z",
+      "need_score": 7.8,
       "feasibility": "high",
-      "feasibility_reason": "The issue clearly identifies the problem, specifies the exact validation schema to update (CreateSkillVersionBodySchema), and proposes a concrete validation check (ensuring no file path is a parent directory of another file path).",
+      "feasibility_reason": "The issue is extremely clear, points directly to the schema validation location (CreateSkillVersionBodySchema), and proposes a concrete validation check to ensure no file path is a parent directory of another file path.",
       "self_contained": true,
       "needs_special_environment": false,
       "blockers": [],
@@ -793,27 +793,29 @@
       "worth_solving": true,
       "flagged_injection": false,
       "blueprint_model": "gemini-flash-lite-latest",
-      "problem_summary": "The create skill version API and MCP path accept conflicting file paths where a file path is also used as a directory for another file (e.g., 'a.md' and 'a.md/b.md'), causing the nested file to be hidden or inaccessible.",
-      "root_cause_hypothesis": "The validation schema (CreateSkillVersionBodySchema) checks that paths are unique and valid individually, but fails to check hierarchical conflicts where a file path acts as a parent directory for another file path.",
-      "suggested_approach": "Update CreateSkillVersionBodySchema or its custom validation logic to ensure that no file path in the request is a prefix or parent directory of any other file path.",
+      "problem_summary": "The create skill version API accepts conflicting file paths (such as a file path 'a.md' and another file path 'a.md/b.md' where 'a.md' acts as both a file and a parent directory) which cannot coexist on a real file system. This causes files nested under such paths to disappear from the file explorer.",
+      "root_cause_hypothesis": "The validation schema (CreateSkillVersionBodySchema) for creating a skill version only checks for unique path strings and basic validity per path, but does not validate hierarchical path conflicts where one provided file path is a prefix (parent directory) of another file path.",
+      "suggested_approach": "Update CreateSkillVersionBodySchema to include a custom validation rule checking that no provided file path acts as a parent directory of any other file path in the request. Add appropriate unit/integration tests to verify rejection of such conflicting path structures.",
       "likely_areas": [
-        "API validation schemas",
-        "Skill management backend",
-        "MCP path validation"
+        "src/schemas/skillVersion.ts",
+        "src/api/skillVersion.ts",
+        "src/mcp/",
+        "tests/skillVersion.test.ts"
       ],
       "prerequisites": [
-        "Familiarity with the project's validation libraries (e.g., Zod, Joi, or custom validators)",
-        "Understanding of skill version creation endpoints"
+        "Familiarity with Zod or the project's schema validation library",
+        "Understanding of the skill version API and MCP path handling"
       ],
       "implementation_steps": [
-        "Locate CreateSkillVersionBodySchema and related validation logic.",
-        "Write a custom validation rule or refine the existing schema check to iterate through all file paths and verify that no path is a prefix of another path followed by a directory separator.",
-        "Add unit tests covering conflicting paths like 'a.md' and 'a.md/b.md' to ensure the API rejects them with a proper validation error.",
-        "Verify that the editor UI behavior remains consistent and that API/MCP paths correctly enforce the same constraints."
+        "Locate CreateSkillVersionBodySchema definition, likely in the schemas or API subsystem.",
+        "Write a custom refinement or validation function that iterates over the list of file paths and ensures no path is a prefix directory of another path (e.g., splitting paths by '/' and checking subpaths).",
+        "Update CreateSkillVersionBodySchema to apply this refinement.",
+        "Add a test case in the test suite reproducing the issue with 'a.md' and 'a.md/b.md' to confirm the API rejects the request with a validation error.",
+        "Run tests to ensure everything passes and no regressions are introduced."
       ],
       "confidence": "high",
       "first_seen": "2026-12-17T15:39:58.764638+00:00",
-      "processed_at": "2026-12-17T15:39:58.764638+00:00"
+      "processed_at": "2026-12-18T15:49:30.405168+00:00"
     }
   },
   "triage": {
@@ -832,15 +834,48 @@
       }
     },
     "22334": {
-      "updated_at": "2026-12-17T08:17:46Z",
-      "triaged_at": "2026-12-17T15:38:14.919574+00:00",
+      "updated_at": "2026-12-18T00:48:06Z",
+      "triaged_at": "2026-12-18T15:40:29.276521+00:00",
       "verdict": {
         "feasibility": "high",
-        "feasibility_reason": "The issue clearly identifies the problem, specifies the exact validation schema to update (CreateSkillVersionBodySchema), and proposes a concrete validation check (ensuring no file path is a parent directory of another file path).",
+        "feasibility_reason": "The issue is extremely clear, points directly to the schema validation location (CreateSkillVersionBodySchema), and proposes a concrete validation check to ensure no file path is a parent directory of another file path.",
         "self_contained": true,
         "needs_special_environment": false,
         "blockers": [],
         "estimated_effort": "under_1h",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "22523": {
+      "updated_at": "2026-12-18T10:12:08Z",
+      "triaged_at": "2026-12-18T15:40:29.276547+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "The issue is a truncated security advisory/report detailing a complex chained vulnerability involving cross-tenant organization injection, RBAC, SCIM endpoints, PII/IdP disclosure, and user enumeration. Because the body is truncated and lacks specific reproduction steps, code patches, or explicit architectural remediation steps, addressing it requires deep security design decisions and domain-specific insider knowledge of the threat model and access control architecture.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Truncated issue body missing complete description and remediation steps",
+          "Requires security architecture and authorization design decisions across multiple subsystems (RBAC, SCIM, Admin API)"
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "22542": {
+      "updated_at": "2026-12-18T10:13:42Z",
+      "triaged_at": "2026-12-18T15:40:29.276554+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "The issue describes a security vulnerability (DoS via email OTP invalidation) in a specific tRPC router. While the affected files are pointed out, fixing it properly requires architectural decisions around rate limiting, Turnstile checks, or token invalidation logic that security maintainers should approve.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires design decisions regarding appropriate rate limiting and CAPTCHA/Turnstile requirements for the password reset endpoint."
+        ],
+        "estimated_effort": "half_day",
         "worth_solving": true,
         "flagged_injection": false
       }
