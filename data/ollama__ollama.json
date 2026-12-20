@@ -1,6 +1,6 @@
 {
   "repo": "ollama/ollama",
-  "generated_at": "2026-12-19T14:54:20.663095+00:00",
+  "generated_at": "2026-12-20T15:04:49.320669+00:00",
   "issues": {
     "14233": {
       "repo": "ollama/ollama",
@@ -474,6 +474,23 @@
         ],
         "estimated_effort": "multi_day",
         "worth_solving": false,
+        "flagged_injection": false
+      }
+    },
+    "18188": {
+      "updated_at": "2026-11-24T08:08:12Z",
+      "triaged_at": "2026-12-20T15:04:49.320593+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "The issue involves process management and file writing (gateway config) on macOS specifically for the Ollama menu bar app/client integration with Claude Desktop. While reproducible for the user, fixing it requires inspecting the specific GUI/app code responsible for launching and restarting external macOS applications, which may lack detailed error handling or process permissions.",
+        "self_contained": true,
+        "needs_special_environment": true,
+        "blockers": [
+          "Requires macOS environment with Claude Desktop installed via Homebrew to reproduce and test",
+          "Requires debugging the Ollama desktop app's process termination and gateway configuration logic"
+        ],
+        "estimated_effort": "half_day",
+        "worth_solving": true,
         "flagged_injection": false
       }
     }

@@ -1,6 +1,6 @@
 {
   "repo": "FreeCAD/FreeCAD",
-  "generated_at": "2026-12-19T14:53:37.224877+00:00",
+  "generated_at": "2026-12-20T15:04:11.831372+00:00",
   "issues": {
     "24238": {
       "repo": "FreeCAD/FreeCAD",
@@ -509,6 +509,52 @@
       "confidence": "high",
       "first_seen": "2026-12-02T06:38:29.731311+00:00",
       "processed_at": "2026-12-02T06:38:29.731311+00:00"
+    },
+    "34945": {
+      "repo": "FreeCAD/FreeCAD",
+      "number": 34945,
+      "title": "Keyboard shortcut for \"Toggle Right\" also pans the view to the right",
+      "source_url": "https://github.com/FreeCAD/FreeCAD/issues/34945",
+      "labels": [
+        "Mod: Core",
+        "Topic: User Interface",
+        "Good first issue"
+      ],
+      "reactions": 0,
+      "created_at": "2026-12-09T17:28:24Z",
+      "updated_at": "2026-12-15T18:40:21Z",
+      "need_score": 16.0,
+      "feasibility": "high",
+      "feasibility_reason": "The issue provides clear steps to reproduce a specific keyboard shortcut conflict where Ctrl+Right both toggles a docked panel and triggers a view pan. It is self-contained and points directly to a shortcut handling or event propagation bug in the core UI.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [],
+      "estimated_effort": "under_1h",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "The keyboard shortcut Ctrl+Right assigned to 'Toggle Right' (overlay docked panel) also inadvertently triggers the 3D view pan action to the right because the view navigation event handler processes arrow keys without checking if modifier keys like Ctrl are pressed.",
+      "root_cause_hypothesis": "The 3D view navigation adapter (such as SoQTQuarterAdaptor.cpp or equivalent GUI view event filter) listens to arrow key events for panning/moving the camera, but fails to check or consume events when modifier keys like Ctrl are held down, causing shortcut conflicts.",
+      "suggested_approach": "Modify the 3D view's key event handling logic to ignore or bypass arrow key navigation actions when the Ctrl modifier key is active, ensuring that accelerator shortcuts take precedence or don't trigger view movements.",
+      "likely_areas": [
+        "src/Gui/SoQTQuarterAdaptor.cpp",
+        "src/Gui/CommandView.cpp",
+        "src/Gui/View3DInventorViewer.cpp"
+      ],
+      "prerequisites": [
+        "Development environment capable of building the application",
+        "Familiarity with Qt event handling and coin/quarter/soqt view navigation"
+      ],
+      "implementation_steps": [
+        "Locate where arrow keys are captured for 3D view navigation (e.g., SoQTQuarterAdaptor.cpp or View3DInventorViewer).",
+        "Inspect the key event handler to check for modifier keys (specifically Qt::ControlModifier).",
+        "Update the condition so that arrow key view panning is ignored or skipped if the Ctrl modifier is pressed.",
+        "Verify other Ctrl + Arrow shortcuts to ensure they do not conflict with camera movement.",
+        "Build the application, reproduce the issue, and confirm that pressing Ctrl+Right toggles the panel without panning the view."
+      ],
+      "confidence": "high",
+      "first_seen": "2026-12-20T15:04:11.831306+00:00",
+      "processed_at": "2026-12-20T15:04:11.831306+00:00"
     }
   },
   "triage": {
@@ -597,19 +643,18 @@
       }
     },
     "28272": {
-      "updated_at": "2026-12-06T21:39:25Z",
-      "triaged_at": "2026-12-07T22:41:19.273381+00:00",
+      "updated_at": "2026-12-17T11:39:20Z",
+      "triaged_at": "2026-12-20T15:03:35.213387+00:00",
       "verdict": {
         "feasibility": "low",
-        "feasibility_reason": "The issue contains a long, truncated list of UI/UX polishing tasks spanning multiple disparate subsystems in the preferences dialog, some of which require design decisions or UX reviews rather than straightforward bug fixes.",
+        "feasibility_reason": "The issue requests packing together a large and vaguely defined list of minor UI/UX inconsistencies and design decisions ('Preferences dialog needs some polishing'), which lacks a single concrete self-contained fix and may require design sign-off.",
         "self_contained": false,
         "needs_special_environment": false,
         "blockers": [
-          "Issue description is truncated and incomplete",
-          "Requires UI/UX review and design decisions for several items",
-          "Bundles many disparate changes into a single ticket violating single-responsibility principle"
+          "Vague list of multiple unrelated UI tweaks",
+          "Requires UI/UX design decisions"
         ],
-        "estimated_effort": "multi_day",
+        "estimated_effort": "half_day",
         "worth_solving": false,
         "flagged_injection": false
       }
@@ -738,6 +783,20 @@
         "needs_special_environment": false,
         "blockers": [],
         "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "34945": {
+      "updated_at": "2026-12-15T18:40:21Z",
+      "triaged_at": "2026-12-20T15:03:35.213415+00:00",
+      "verdict": {
+        "feasibility": "high",
+        "feasibility_reason": "The issue provides clear steps to reproduce a specific keyboard shortcut conflict where Ctrl+Right both toggles a docked panel and triggers a view pan. It is self-contained and points directly to a shortcut handling or event propagation bug in the core UI.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [],
+        "estimated_effort": "under_1h",
         "worth_solving": true,
         "flagged_injection": false
       }
