@@ -1,6 +1,6 @@
 {
   "repo": "ollama/ollama",
-  "generated_at": "2026-12-20T15:04:49.320669+00:00",
+  "generated_at": "2026-12-21T18:39:08.818727+00:00",
   "issues": {
     "14233": {
       "repo": "ollama/ollama",
@@ -491,6 +491,23 @@
         ],
         "estimated_effort": "half_day",
         "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "8297": {
+      "updated_at": "2026-12-20T20:28:16Z",
+      "triaged_at": "2026-12-21T18:39:08.818653+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "This is a design and architectural decision concerning file system paths and the Filesystem Hierarchy Standard (FHS) rather than a clear software bug. Changing the default model storage path for systemd installations would break existing deployments and requires upstream consensus from maintainers.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires design consensus from project maintainers",
+          "Potential breaking change for existing users upgrading the software"
+        ],
+        "estimated_effort": "half_day",
+        "worth_solving": false,
         "flagged_injection": false
       }
     }

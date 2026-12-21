@@ -1,6 +1,6 @@
 {
   "repo": "blender/blender",
-  "generated_at": "2026-12-20T15:04:39.670460+00:00",
+  "generated_at": "2026-12-21T18:38:58.960623+00:00",
   "issues": {
     "160373": {
       "repo": "blender/blender",
@@ -396,17 +396,16 @@
       }
     },
     "159408": {
-      "updated_at": "2026-12-20T10:22:29+01:00",
-      "triaged_at": "2026-12-20T15:04:39.670388+00:00",
+      "updated_at": "2026-12-21T10:54:38+01:00",
+      "triaged_at": "2026-12-21T18:38:58.960557+00:00",
       "verdict": {
         "feasibility": "low",
-        "feasibility_reason": "This is a broad meta-issue tracking dozens or hundreds of disparate inconsistencies across many different UI modules and subsystems in Blender. It lacks a single scoped task, requires numerous individual design and behavior decisions for each property, and is too vague to tackle as a single actionable bug fix.",
+        "feasibility_reason": "This is a massive, meta-level tracker issue spanning numerous subsystems across the entire Blender codebase, lacking a single focused bug fix or clear actionable scope for a single pull request.",
         "self_contained": false,
         "needs_special_environment": false,
         "blockers": [
-          "Meta-issue spanning multiple disparate codebase areas and subsystems",
-          "Requires individual product/design decisions for each property mismatch",
-          "Incomplete lists of properties requiring investigation"
+          "Issue is an open-ended collection list rather than a single specific bug",
+          "Requires design decisions on what the correct default vs initial values should be for dozens of disparate properties"
         ],
         "estimated_effort": "multi_day",
         "worth_solving": false,
