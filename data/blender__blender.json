@@ -1,6 +1,6 @@
 {
   "repo": "blender/blender",
-  "generated_at": "2026-12-21T18:38:58.960623+00:00",
+  "generated_at": "2026-12-22T16:30:52.431124+00:00",
   "issues": {
     "160373": {
       "repo": "blender/blender",
@@ -396,19 +396,19 @@
       }
     },
     "159408": {
-      "updated_at": "2026-12-21T10:54:38+01:00",
-      "triaged_at": "2026-12-21T18:38:58.960557+00:00",
+      "updated_at": "2026-12-22T12:26:58+01:00",
+      "triaged_at": "2026-12-22T16:30:52.431054+00:00",
       "verdict": {
         "feasibility": "low",
-        "feasibility_reason": "This is a massive, meta-level tracker issue spanning numerous subsystems across the entire Blender codebase, lacking a single focused bug fix or clear actionable scope for a single pull request.",
+        "feasibility_reason": "The issue describes a massive, project-wide audit and collection of mismatched initial vs. default values across numerous Blender subsystems, UI areas, and data types without providing a clear, singular bugfix specification. It is a meta-issue spanning many distinct UI areas and requires significant design and domain decisions for each individual property.",
         "self_contained": false,
         "needs_special_environment": false,
         "blockers": [
-          "Issue is an open-ended collection list rather than a single specific bug",
-          "Requires design decisions on what the correct default vs initial values should be for dozens of disparate properties"
+          "Vague scope spanning many different subsystems and properties",
+          "Requires design decisions on what the correct default/initial values should be for each property"
         ],
         "estimated_effort": "multi_day",
-        "worth_solving": false,
+        "worth_solving": true,
         "flagged_injection": false
       }
     },
