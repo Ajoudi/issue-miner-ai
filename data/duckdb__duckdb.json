@@ -1,6 +1,6 @@
 {
   "repo": "duckdb/duckdb",
-  "generated_at": "2026-12-22T16:31:17.849226+00:00",
+  "generated_at": "2026-12-23T16:28:16.917108+00:00",
   "issues": {
     "13069": {
       "repo": "duckdb/duckdb",
@@ -694,6 +694,51 @@
       "confidence": "medium",
       "first_seen": "2026-11-30T22:16:57.004453+00:00",
       "processed_at": "2026-11-30T22:16:57.004453+00:00"
+    },
+    "18740": {
+      "repo": "duckdb/duckdb",
+      "number": 18740,
+      "title": "Pivot of a parameterized CTE raises error",
+      "source_url": "https://github.com/duckdb/duckdb/issues/18740",
+      "labels": [
+        "reproduced"
+      ],
+      "reactions": 1,
+      "created_at": "2025-08-26T22:21:41Z",
+      "updated_at": "2026-09-15T01:00:12Z",
+      "need_score": 12.8,
+      "feasibility": "medium",
+      "feasibility_reason": "The issue describes an unclear error message when pivoting a parameterized CTE compared to a subquery. While reproducible, it touches the SQL parser/binder and parameter binding logic in DuckDB, which may require understanding how parameters are bound across CTE and PIVOT clauses.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [],
+      "estimated_effort": "half_day",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "Pivoting a parameterized CTE raises a confusing 'Not all parameters were bound' error instead of the proper parser error given when pivoting a parameterized subquery directly.",
+      "root_cause_hypothesis": "The binder or parser handles parameterized sources differently depending on whether they are expressed as a CTE or a direct subquery, failing to propagate or catch parameters within CTE sources during PIVOT statements.",
+      "suggested_approach": "Investigate how PIVOT statements process their data sources during parsing and binding. Ensure that when a PIVOT references a CTE containing parameters, the same check/error handling triggers as inline subqueries, or allow parameters where appropriate.",
+      "likely_areas": [
+        "src/parser/transform/statement/transform_pivot.cpp",
+        "src/binder/statement/bind_pivot.cpp",
+        "src/parser/parser.cpp"
+      ],
+      "prerequisites": [
+        "C++ development environment with CMake",
+        "DuckDB source code checkout",
+        "Python environment for running client tests"
+      ],
+      "implementation_steps": [
+        "Locate where PIVOT statements with expression lists or extracted elements are transformed and bound.",
+        "Examine the error path for `pivot (select $1 as a) on a` which throws the ParserException regarding parameters in the source.",
+        "Check why CTE references in PIVOT bypass this validation and instead cause an unbound parameter exception during binding.",
+        "Update the parser or binder logic so that PIVOT statements referencing parameterized CTEs throw the consistent, descriptive ParserException.",
+        "Add a regression test in the test suite covering parameterized CTE pivots."
+      ],
+      "confidence": "high",
+      "first_seen": "2026-12-23T16:28:16.917036+00:00",
+      "processed_at": "2026-12-23T16:28:16.917036+00:00"
     }
   },
   "triage": {
@@ -851,6 +896,20 @@
           "Requires mocking or accessing an S3-compatible storage backend to reproduce and test the fix reliably."
         ],
         "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "18740": {
+      "updated_at": "2026-09-15T01:00:12Z",
+      "triaged_at": "2026-12-23T16:19:49.842815+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "The issue describes an unclear error message when pivoting a parameterized CTE compared to a subquery. While reproducible, it touches the SQL parser/binder and parameter binding logic in DuckDB, which may require understanding how parameters are bound across CTE and PIVOT clauses.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [],
+        "estimated_effort": "half_day",
         "worth_solving": true,
         "flagged_injection": false
       }
