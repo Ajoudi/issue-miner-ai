@@ -1,6 +1,6 @@
 {
   "repo": "langfuse/langfuse",
-  "generated_at": "2026-12-23T16:19:34.948175+00:00",
+  "generated_at": "2026-12-24T16:12:55.906656+00:00",
   "issues": {
     "15280": {
       "repo": "langfuse/langfuse",
@@ -818,6 +818,55 @@
       "processed_at": "2026-12-18T15:49:30.405168+00:00",
       "resolved": true,
       "resolved_at": "2026-12-19T14:53:14.811597+00:00"
+    },
+    "22943": {
+      "repo": "langfuse/langfuse",
+      "number": 22943,
+      "title": "Docs MCP endpoint (langfuse.com/api/mcp) missing tool titles, annotations, and strict input schemas",
+      "source_url": "https://github.com/langfuse/langfuse/issues/22943",
+      "labels": [
+        "bug",
+        "feat-mcp"
+      ],
+      "reactions": 1,
+      "created_at": "2026-12-24T10:11:24Z",
+      "updated_at": "2026-12-24T10:42:48Z",
+      "need_score": 12.8,
+      "feasibility": "high",
+      "feasibility_reason": "The issue clearly identifies specific metadata and schema omissions on the MCP server endpoints, provides a reproduction command, points to the exact missing properties (title, annotations, and strict input schemas), and even gives a direct code snippet on how to fix it.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [],
+      "estimated_effort": "under_1h",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-latest",
+      "problem_summary": "The public docs MCP server endpoint (/api/mcp) exposes tools that fail MCP specification validation due to missing human-readable tool titles and explicit tool annotations (readOnlyHint, destructiveHint, openWorldHint, etc.).",
+      "root_cause_hypothesis": "The tool definitions in `lib/docs-mcp-server.ts` omit top-level `title` fields and explicit `annotations` objects when registering tools (`submitFeedback`, `searchLangfuseDocs`, `getLangfuseDocsPage`, and `getLangfuseOverview`).",
+      "suggested_approach": "Update each tool registration in the docs MCP server definition to include a human-readable `title` and explicit MCP `annotations` describing read-only, idempotency, and open-world properties. Skip adding `.strict()` to Zod input schemas per maintainer consensus to maintain backward compatibility.",
+      "likely_areas": [
+        "lib/docs-mcp-server.ts",
+        "pages/api/mcp.ts",
+        "app/api/mcp/route.ts"
+      ],
+      "prerequisites": [
+        "Node.js and npm/pnpm/yarn installed",
+        "Familiarity with the Model Context Protocol (MCP) tool schema specifications and annotations",
+        "Access to run `npx mcp-store-gate` or local MCP validation tools"
+      ],
+      "implementation_steps": [
+        "Locate the tool registration logic within `lib/docs-mcp-server.ts` (or the relevant MCP route file).",
+        "Update `searchLangfuseDocs`: add `title: 'Search Langfuse Docs'` and `annotations` (`readOnlyHint: true`, `destructiveHint: false`, `openWorldHint: true`, `idempotentHint: true`).",
+        "Update `getLangfuseDocsPage`: add `title: 'Get Langfuse Docs Page'` and `annotations` (`readOnlyHint: true`, `destructiveHint: false`, `openWorldHint: false`, `idempotentHint: true`).",
+        "Update `getLangfuseOverview`: add `title: 'Get Langfuse Overview'` and `annotations` (`readOnlyHint: true`, `destructiveHint: false`, `openWorldHint: false`, `idempotentHint: true`).",
+        "Update `submitFeedback`: add `title: 'Submit Feedback'` and `annotations` (`readOnlyHint: false`, `destructiveHint: false`, `openWorldHint: false`, `idempotentHint: false`).",
+        "Keep input schemas non-strict without `.strict()` to prevent breaking existing clients that send additional properties.",
+        "Run unit tests and start the MCP server locally or through the test suite to verify tool schema output matches expected MCP specs.",
+        "Validate tool definitions using `mcp-store-gate` against the local or preview endpoint."
+      ],
+      "confidence": "high",
+      "first_seen": "2026-12-24T16:12:55.906581+00:00",
+      "processed_at": "2026-12-24T16:12:55.906581+00:00"
     }
   },
   "triage": {
@@ -878,6 +927,20 @@
           "Requires design decisions regarding appropriate rate limiting and CAPTCHA/Turnstile requirements for the password reset endpoint."
         ],
         "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "22943": {
+      "updated_at": "2026-12-24T10:42:48Z",
+      "triaged_at": "2026-12-24T16:09:41.671378+00:00",
+      "verdict": {
+        "feasibility": "high",
+        "feasibility_reason": "The issue clearly identifies specific metadata and schema omissions on the MCP server endpoints, provides a reproduction command, points to the exact missing properties (title, annotations, and strict input schemas), and even gives a direct code snippet on how to fix it.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [],
+        "estimated_effort": "under_1h",
         "worth_solving": true,
         "flagged_injection": false
       }
