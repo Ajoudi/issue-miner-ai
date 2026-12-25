@@ -1,6 +1,6 @@
 {
   "repo": "duckdb/duckdb",
-  "generated_at": "2026-12-24T16:13:04.137360+00:00",
+  "generated_at": "2026-12-25T16:16:05.307082+00:00",
   "issues": {
     "13069": {
       "repo": "duckdb/duckdb",
@@ -739,6 +739,47 @@
       "confidence": "high",
       "first_seen": "2026-12-23T16:28:16.917036+00:00",
       "processed_at": "2026-12-23T16:28:16.917036+00:00"
+    },
+    "28982": {
+      "repo": "duckdb/duckdb",
+      "number": 28982,
+      "title": "Refreshing credential_chain secrets on a connection with external access disabled",
+      "source_url": "https://github.com/duckdb/duckdb/issues/28982",
+      "labels": [],
+      "reactions": 2,
+      "created_at": "2026-11-17T19:51:02Z",
+      "updated_at": "2026-12-25T16:07:33Z",
+      "need_score": 15.6,
+      "feasibility": "high",
+      "feasibility_reason": "The issue clearly identifies the regression introduced in version 2.0.0, points to the exact function in duckdb-aws where credential_chain secrets are checked against enable_external_access during a refresh, and contrasts it with the working behavior in 1.5.6. A developer can easily adjust the check so that refreshing existing credential_chain secrets is permitted even when external access is disabled.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [],
+      "estimated_effort": "under_1h",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "In DuckDB 2.0.0+, when `enable_external_access` is set to false, refreshing a `credential_chain` secret fails with a permission error because `CreateAWSSecretFromCredentialChain` checks the external access constraint indiscriminately during refresh operations. This breaks rotation for temporary credentials (such as ECS/EC2 role credentials or RDS IAM tokens) on long-lived secure connections.",
+      "root_cause_hypothesis": "The check blocking `credential_chain` when `enable_external_access` is disabled is enforced both at secret creation time and during background/runtime secret refreshes in `CreateAWSSecretFromCredentialChain` (and similar credential providers). Since the secret was successfully created before external access was locked down, refreshes should be permitted to update expiring credentials.",
+      "suggested_approach": "Modify the credential chain creation/refresh logic (or pass a flag/check context indicating whether the operation is an initial `CREATE SECRET` or a subsequent background/automatic refresh) to bypass the `enable_external_access` restriction when an existing secret is being refreshed rather than freshly created.",
+      "likely_areas": [
+        "src/aws_secret.cpp",
+        "duckdb-aws extension repository",
+        "core secret management / refresh subsystem"
+      ],
+      "prerequisites": [
+        "Familiarity with DuckDB secret management and extension architecture (specifically duckdb-aws)",
+        "Ability to run and expand the python reproduction script for testing secret rotation under locked-down configurations"
+      ],
+      "implementation_steps": [
+        "Investigate `CreateAWSSecretFromCredentialChain` and other related credential provider functions to locate where `enable_external_access` is evaluated.",
+        "Examine the secret refresh pipeline to see if refresh requests carry context distinguishing them from initial `CREATE SECRET` commands.",
+        "Update the validation logic so that if the operation is a refresh of an existing secret originally permitted, the external access check is bypassed.",
+        "Add a unit/integration test reproducing the issue (rotating temporary credentials while `enable_external_access` is false) to verify the fix works and prevent regressions."
+      ],
+      "confidence": "high",
+      "first_seen": "2026-12-25T16:16:05.307009+00:00",
+      "processed_at": "2026-12-25T16:16:05.307009+00:00"
     }
   },
   "triage": {
@@ -910,6 +951,20 @@
         "needs_special_environment": false,
         "blockers": [],
         "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "28982": {
+      "updated_at": "2026-12-25T16:07:33Z",
+      "triaged_at": "2026-12-25T16:15:26.912043+00:00",
+      "verdict": {
+        "feasibility": "high",
+        "feasibility_reason": "The issue clearly identifies the regression introduced in version 2.0.0, points to the exact function in duckdb-aws where credential_chain secrets are checked against enable_external_access during a refresh, and contrasts it with the working behavior in 1.5.6. A developer can easily adjust the check so that refreshing existing credential_chain secrets is permitted even when external access is disabled.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [],
+        "estimated_effort": "under_1h",
         "worth_solving": true,
         "flagged_injection": false
       }
