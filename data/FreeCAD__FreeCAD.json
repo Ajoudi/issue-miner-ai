@@ -1,6 +1,6 @@
 {
   "repo": "FreeCAD/FreeCAD",
-  "generated_at": "2026-12-26T15:32:28.660204+00:00",
+  "generated_at": "2026-12-27T16:09:53.015476+00:00",
   "issues": {
     "24238": {
       "repo": "FreeCAD/FreeCAD",
@@ -555,37 +555,227 @@
       "confidence": "high",
       "first_seen": "2026-12-20T15:04:11.831306+00:00",
       "processed_at": "2026-12-20T15:04:11.831306+00:00"
+    },
+    "27318": {
+      "repo": "FreeCAD/FreeCAD",
+      "number": 27318,
+      "title": "Core: Add incremental save option",
+      "source_url": "https://github.com/FreeCAD/FreeCAD/issues/27318",
+      "labels": [
+        "Mod: Core",
+        "Good first issue",
+        "Status: In Fork / Addon available"
+      ],
+      "reactions": 2,
+      "created_at": "2026-02-02T21:21:52Z",
+      "updated_at": "2026-12-27T11:36:35Z",
+      "need_score": 21.6,
+      "feasibility": "medium",
+      "feasibility_reason": "Adding an incremental save feature requires understanding FreeCAD's file saving subsystem and Qt main window actions, but the requirements and logic are clearly specified.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [],
+      "estimated_effort": "half_day",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "The user wants an incremental save option added to the File menu (similar to Blender's Ctrl + Alt + S behavior), which automatically generates a new filename by incrementing a number in the current filename or appending a new number, and saves the document under that new filename.",
+      "root_cause_hypothesis": "This is a feature request rather than a bug. The core codebase currently lacks a built-in incremental save mechanism, though related functionalities exist in community addons like Mnesarco Utils or SaveUtils.",
+      "suggested_approach": "Implement a new core command/action for incremental save. This involves writing a utility function to parse the current filename, locate the trailing or last integer index (respecting spacing and leading zeros), compute the next available non-existing filename, invoke the save-as or save-copy routine with the new path, and wire this command into the File menu and shortcut registry.",
+      "likely_areas": [
+        "src/Main/Workbench.cpp",
+        "src/Gui/Application.cpp",
+        "src/Gui/MainWindow.cpp",
+        "src/App/Document.cpp"
+      ],
+      "prerequisites": [
+        "Familiarity with the project's C++ codebase and Qt-based UI commands",
+        "Understanding of existing file saving routines in the application"
+      ],
+      "implementation_steps": [
+        "Design and implement a robust string-incrementing utility function adhering to the rules described in the issue (handling numbers, spacing, leading zeros, and checking filesystem existence).",
+        "Write unit tests for the string-incrementing algorithm covering all edge cases mentioned in the issue description.",
+        "Create a new GUI command (e.g., `CmdFileSaveIncremental`) that retrieves the active document's file path, applies the increment algorithm to determine the new path, saves the document to the new path, and updates the active document context.",
+        "Register the new command in the application command system and add it to the File menu along with the requested shortcut (Ctrl + Alt + S).",
+        "Test the feature manually to verify that incremental file saving creates correct filenames and handles collisions gracefully."
+      ],
+      "confidence": "high",
+      "first_seen": "2026-12-27T15:53:41.040536+00:00",
+      "processed_at": "2026-12-27T15:53:41.040536+00:00"
+    },
+    "15077": {
+      "repo": "FreeCAD/FreeCAD",
+      "number": 15077,
+      "title": "Link: No UI indication of different kinds of LinkGroup",
+      "source_url": "https://github.com/FreeCAD/FreeCAD/issues/15077",
+      "labels": [
+        "Mod: Core",
+        "Topic: User Interface",
+        "Good first issue",
+        "Status: In Fork / Addon available",
+        "Topic: Link"
+      ],
+      "reactions": 2,
+      "created_at": "2024-07-01T00:05:59Z",
+      "updated_at": "2026-12-27T13:52:37Z",
+      "need_score": 21.6,
+      "feasibility": "medium",
+      "feasibility_reason": "Updating UI icons or distinguishing link groups in the tree view requires UI/icon changes in the App/Gui Link implementation, but is localized.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [],
+      "estimated_effort": "half_day",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "LinkGroups and their different kinds (Simple Group, Group with links, Group with transform links) lack distinct UI indications, icons, and descriptive properties or tooltips, making it difficult for users to differentiate them in the tree view or understand their link modes.",
+      "root_cause_hypothesis": "The tree view representations, icons, and command tooltips for the different LinkGroup variants were either never fully customized or were kept uniform, relying on default group icons and generic descriptions.",
+      "suggested_approach": "Update the command tooltips, property descriptions, and optionally tree view icon handling for LinkGroups to clearly distinguish between 'Simple Group', 'Group with links', and 'Group with transform links', drawing inspiration from existing reference commits or community solutions.",
+      "likely_areas": [
+        "src/Mod/PartApp",
+        "src/Gui",
+        "src/App"
+      ],
+      "prerequisites": [
+        "Familiarity with FreeCAD C++ codebase, specifically the Application and GUI modules",
+        "Understanding of FreeCAD's Link and LinkGroup mechanisms",
+        "Development environment set up to build FreeCAD"
+      ],
+      "implementation_steps": [
+        "Review existing community references and commits addressing LinkGroup descriptions and icons (such as AstoCAD implementation).",
+        "Update the command definitions for creating LinkGroups to include clear and distinct descriptions/tooltips.",
+        "Enhance the property view or tooltips for LinkMode and related properties to better explain their behavior.",
+        "Add or adjust icons associated with the different LinkGroup types if applicable.",
+        "Build FreeCAD and verify the UI changes in the tree view and property editor.",
+        "Submit a pull request with the improvements."
+      ],
+      "confidence": "high",
+      "first_seen": "2026-12-27T15:58:09.890898+00:00",
+      "processed_at": "2026-12-27T15:58:09.890898+00:00"
+    },
+    "24096": {
+      "repo": "FreeCAD/FreeCAD",
+      "number": 24096,
+      "title": "PartDesign: Taper angle settings are inconsistent across tools",
+      "source_url": "https://github.com/FreeCAD/FreeCAD/issues/24096",
+      "labels": [
+        "Mod: Part Design",
+        "Topic: User Interface",
+        "Good first issue"
+      ],
+      "reactions": 2,
+      "created_at": "2025-09-20T20:50:46Z",
+      "updated_at": "2026-12-27T12:30:35Z",
+      "need_score": 18.6,
+      "feasibility": "medium",
+      "feasibility_reason": "Standardizing taper angle naming, tooltips, and default values across multiple tools requires modifying multiple feature Python/C++ property definitions and task panels.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [],
+      "estimated_effort": "half_day",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "In FreeCAD's PartDesign workbench, taper angle settings and their naming/defaults are inconsistent across different tools (Hole, Pad/Pocket, Helix, Draft). For example, Hole uses a 'Tapered' checkbox with a 90 degree default, Pad/Pocket uses 'Taper Angle' starting at 0 degrees, Helix uses 'Cone Angle' starting at 0 degrees, and Draft uses 'Draft Angle' starting at 0 degrees.",
+      "root_cause_hypothesis": "The various PartDesign features were implemented independently over time by different contributors, leading to divergences in naming conventions (Tapered, Taper Angle, Cone Angle, Draft Angle), UI controls (checkbox + angle vs. direct angle), and mathematical conventions (0 degrees vs. 90 degrees for zero taper).",
+      "suggested_approach": "Carefully evaluate backwards compatibility and standard CAD conventions. Standardize the naming to 'Taper Angle' where appropriate, unify the zero-taper default value to 0 degrees if feasible, or ensure UI labels and properties are documented and harmonized. Since changing default property values (like Hole from 90° to 0°) could break backwards compatibility for existing models, any changes to property values need careful consideration or deprecation handling, while UI labels can be safely aligned.",
+      "likely_areas": [
+        "Mod/PartDesign/Gui/TaskHole.cpp",
+        "Mod/PartDesign/Gui/TaskPad.cpp",
+        "Mod/PartDesign/Gui/TaskHelix.cpp",
+        "Mod/PartDesign/Gui/TaskDraft.cpp",
+        "Mod/PartDesign/App/FeatureHole.cpp",
+        "Mod/PartDesign/App/FeaturePad.cpp"
+      ],
+      "prerequisites": [
+        "Set up a local FreeCAD development build environment with C++ and Qt support.",
+        "Familiarize yourself with FreeCAD's Property system (App::PropertyAngle) and TaskView panels."
+      ],
+      "implementation_steps": [
+        "Audit all PartDesign tools (Hole, Pad, Pocket, Helix, Draft, Groove, etc.) to list all taper/angle properties, their current internal names, UI labels, and default values.",
+        "Discuss and decide on the target naming convention and default values, keeping backwards compatibility constraints in mind (especially regarding app properties and saved files).",
+        "Update UI property definitions and task panels to harmonize labels (e.g., standardizing on 'Taper Angle' where applicable).",
+        "Modify C++ Feature classes and UI Task panels to ensure consistency in how angle inputs are displayed and modified.",
+        "Write or update unit tests to verify the properties and behavior of the updated PartDesign features.",
+        "Submit a pull request with comprehensive testing notes addressing potential file compatibility considerations."
+      ],
+      "confidence": "medium",
+      "first_seen": "2026-12-27T16:06:41.744709+00:00",
+      "processed_at": "2026-12-27T16:06:41.744709+00:00"
+    },
+    "20994": {
+      "repo": "FreeCAD/FreeCAD",
+      "number": 20994,
+      "title": "TechDraw: Use the correct standard fonts (GOST Type A) for Russian locale drawing template (instead of Arial)",
+      "source_url": "https://github.com/FreeCAD/FreeCAD/issues/20994",
+      "labels": [
+        "Translation",
+        "Mod: TechDraw",
+        "Good first issue",
+        "Topic: Fonts"
+      ],
+      "reactions": 2,
+      "created_at": "2025-04-25T12:12:40Z",
+      "updated_at": "2026-12-27T12:53:19Z",
+      "need_score": 18.6,
+      "feasibility": "medium",
+      "feasibility_reason": "Replacing or adding SVG drawing templates for Russian locale involves updating static asset files and potentially translation configurations.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [],
+      "estimated_effort": "under_1h",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-latest",
+      "problem_summary": "TechDraw SVG templates for the Russian locale currently use Arial instead of the standard GOST Type A font required by Russian GOST / ESKD drafting standards.",
+      "root_cause_hypothesis": "The SVG template files under the Russian locale directory hardcode 'font-family: Arial' (or similar) in their style attributes, lacking references to standard GOST Type A font family names.",
+      "suggested_approach": "Update the SVG templates in the Russian locale directory to prepend GOST Type A font family names to the font-family CSS declarations with Arial and sans-serif retained as fallbacks. This enables GOST compliance for users with the font installed while gracefully falling back for others.",
+      "likely_areas": [
+        "src/Mod/TechDraw/Templates/locale/ru",
+        "src/Mod/TechDraw/Templates/locale/ru/Leading_text",
+        "src/Mod/TechDraw/Templates/locale/ru/Bottom_text"
+      ],
+      "prerequisites": [
+        "Research the standard and commonly installed font-family names for GOST Type A (e.g., 'GOST type A', 'GOST-A', 'GOST 2.304-81 type A').",
+        "Install a GOST Type A font locally to verify font rendering in FreeCAD TechDraw."
+      ],
+      "implementation_steps": [
+        "Search and identify all SVG files under 'src/Mod/TechDraw/Templates/locale/ru/'.",
+        "Inspect the existing 'font-family' style properties in text elements and style tags across these SVG templates.",
+        "Update each 'font-family' property in the Russian SVG templates to include GOST Type A variants as the primary choice followed by Arial and sans-serif (e.g., font-family: 'GOST type A', 'GOST-A', Arial, sans-serif).",
+        "Verify that text bounding boxes, editable field IDs, and alignments in the SVG templates remain intact and render properly.",
+        "Test creating a TechDraw page in FreeCAD using the updated templates both with the GOST Type A font installed and without it to verify proper rendering and fallback behavior."
+      ],
+      "confidence": "high",
+      "first_seen": "2026-12-27T16:09:53.015412+00:00",
+      "processed_at": "2026-12-27T16:09:53.015412+00:00"
     }
   },
   "triage": {
     "27318": {
-      "updated_at": "2026-09-23T05:04:52Z",
-      "triaged_at": "2026-12-02T06:37:54.612822+00:00",
+      "updated_at": "2026-12-27T11:36:35Z",
+      "triaged_at": "2026-12-27T15:52:46.781941+00:00",
       "verdict": {
-        "feasibility": "low",
-        "feasibility_reason": "Adding an incremental save feature requires designing filename parsing logic for arbitrary strings, integrating with the core document saving routines, and handling various edge cases across filesystems.",
-        "self_contained": false,
+        "feasibility": "medium",
+        "feasibility_reason": "Adding an incremental save feature requires understanding FreeCAD's file saving subsystem and Qt main window actions, but the requirements and logic are clearly specified.",
+        "self_contained": true,
         "needs_special_environment": false,
-        "blockers": [
-          "Requires designing a robust filename increment algorithm matching Blender behavior",
-          "Modifies core file save menu and workflows"
-        ],
+        "blockers": [],
         "estimated_effort": "half_day",
         "worth_solving": true,
         "flagged_injection": false
       }
     },
     "28578": {
-      "updated_at": "2026-11-01T13:21:54Z",
-      "triaged_at": "2026-12-02T06:37:54.612843+00:00",
+      "updated_at": "2026-12-27T11:01:40Z",
+      "triaged_at": "2026-12-27T15:52:46.781967+00:00",
       "verdict": {
         "feasibility": "low",
-        "feasibility_reason": "Implementing drag-and-drop reordering for custom property groups and items in VarSet data view requires deep knowledge of FreeCAD's custom tree/view models and item delegates, which is complex without prior codebase experience.",
-        "self_contained": false,
+        "feasibility_reason": "Adding drag-and-drop item reordering and group management in the VarSet Data View requires deep knowledge of FreeCAD's custom tree view, item models, and view widgets.",
+        "self_contained": true,
         "needs_special_environment": false,
         "blockers": [
-          "Custom tree/view model implementation details for VarSet",
-          "Drag and drop event handling in Qt view models"
+          "Complex Qt Model/View implementation for custom Tree/Table items in FreeCAD"
         ],
         "estimated_effort": "multi_day",
         "worth_solving": true,
@@ -593,52 +783,46 @@
       }
     },
     "15077": {
-      "updated_at": "2026-11-07T11:29:33Z",
-      "triaged_at": "2026-12-02T06:37:54.612848+00:00",
+      "updated_at": "2026-12-27T13:52:37Z",
+      "triaged_at": "2026-12-27T15:52:46.781976+00:00",
       "verdict": {
-        "feasibility": "low",
-        "feasibility_reason": "Visual distinction and UI indicator changes for LinkGroups require UX design decisions and modifications to tree view icon providers and document object view providers.",
-        "self_contained": false,
+        "feasibility": "medium",
+        "feasibility_reason": "Updating UI icons or distinguishing link groups in the tree view requires UI/icon changes in the App/Gui Link implementation, but is localized.",
+        "self_contained": true,
         "needs_special_environment": false,
-        "blockers": [
-          "Lack of clear UX specification for LinkGroup icons and distinction",
-          "Requires modifying view providers across the Link subsystem"
-        ],
+        "blockers": [],
         "estimated_effort": "half_day",
         "worth_solving": true,
         "flagged_injection": false
       }
     },
     "24096": {
-      "updated_at": "2026-06-24T22:11:08Z",
-      "triaged_at": "2026-12-02T06:37:54.612852+00:00",
+      "updated_at": "2026-12-27T12:30:35Z",
+      "triaged_at": "2026-12-27T15:52:46.781988+00:00",
       "verdict": {
         "feasibility": "medium",
-        "feasibility_reason": "Harmonizing taper angle settings, names, and starting values across multiple PartDesign tools touches several distinct feature classes, requiring careful backward compatibility considerations.",
-        "self_contained": false,
+        "feasibility_reason": "Standardizing taper angle naming, tooltips, and default values across multiple tools requires modifying multiple feature Python/C++ property definitions and task panels.",
+        "self_contained": true,
         "needs_special_environment": false,
-        "blockers": [
-          "Potential backward compatibility issues with existing saved documents using different property names or ranges"
-        ],
+        "blockers": [],
         "estimated_effort": "half_day",
         "worth_solving": true,
         "flagged_injection": false
       }
     },
     "5654": {
-      "updated_at": "2026-09-16T19:13:42Z",
-      "triaged_at": "2026-12-02T06:37:54.612856+00:00",
+      "updated_at": "2026-12-27T14:59:05Z",
+      "triaged_at": "2026-12-27T15:52:46.782001+00:00",
       "verdict": {
         "feasibility": "low",
-        "feasibility_reason": "GBXML export is a massive feature request involving complex XML generation, spatial semantics, space boundary definitions, and geometry handling, spanning far beyond a simple good first issue despite its labels.",
+        "feasibility_reason": "Implementing a full GBXML export format for BIM/Arch workbench is a massive feature request spanning architectural data structures and XML serialization.",
         "self_contained": false,
         "needs_special_environment": false,
         "blockers": [
-          "Complex domain-specific standard (gbXML)",
-          "Incomplete architectural design and requirements"
+          "Requires complete specification and mapping of FreeCAD BIM elements to GBXML schema"
         ],
         "estimated_effort": "multi_day",
-        "worth_solving": true,
+        "worth_solving": false,
         "flagged_injection": false
       }
     },
@@ -774,15 +958,17 @@
       }
     },
     "24440": {
-      "updated_at": "2026-10-16T05:36:54Z",
-      "triaged_at": "2026-12-17T15:44:27.721867+00:00",
+      "updated_at": "2026-12-27T12:27:08Z",
+      "triaged_at": "2026-12-27T15:52:46.781983+00:00",
       "verdict": {
-        "feasibility": "medium",
-        "feasibility_reason": "The issue requests UX improvements and standard list interactions (multi-selection, keyboard shortcuts, continuous selection mode like Fillet/Chamfer) across specific PartDesign task panels. While standard Qt list/selection behaviors are well-understood, mapping them to the specific custom task panels and feature operations in FreeCAD PartDesign requires familiarity with the task panel UI code and command routing.",
+        "feasibility": "low",
+        "feasibility_reason": "Overhauling list selection mechanics (Ctrl+A, shift-click, multi-selection) across multiple PartDesign dialog lists requires modifying several custom task panels and dialog wrappers.",
         "self_contained": true,
         "needs_special_environment": false,
-        "blockers": [],
-        "estimated_effort": "half_day",
+        "blockers": [
+          "Multiple disparate task panels and custom list widgets in PartDesign workbench"
+        ],
+        "estimated_effort": "multi_day",
         "worth_solving": true,
         "flagged_injection": false
       }
@@ -814,6 +1000,54 @@
           "Vague visual requirements without a specified implementation approach for Qt tree view styling"
         ],
         "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "20994": {
+      "updated_at": "2026-12-27T12:53:19Z",
+      "triaged_at": "2026-12-27T15:52:46.781993+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "Replacing or adding SVG drawing templates for Russian locale involves updating static asset files and potentially translation configurations.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [],
+        "estimated_effort": "under_1h",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "6002": {
+      "updated_at": "2026-12-27T14:50:30Z",
+      "triaged_at": "2026-12-27T15:52:46.781997+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Adding color preservation and automatic dimensional constraint projection from sketches into TechDraw is a complex feature with significant architectural challenges in TechDraw projection logic.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Complex geometry projection changes in TechDraw module",
+          "Requires design consensus from maintainers"
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": false,
+        "flagged_injection": false
+      }
+    },
+    "9543": {
+      "updated_at": "2026-12-27T09:48:07Z",
+      "triaged_at": "2026-12-27T15:52:46.782005+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Modifying 6DOF / SpaceMouse center of rotation logic requires specialized hardware input handling and debugging core view navigation mechanics without direct simulator support.",
+        "self_contained": false,
+        "needs_special_environment": true,
+        "blockers": [
+          "Requires 3Dconnexion hardware or a working emulator for testing",
+          "Complex core navigation interaction logic"
+        ],
+        "estimated_effort": "multi_day",
         "worth_solving": true,
         "flagged_injection": false
       }
