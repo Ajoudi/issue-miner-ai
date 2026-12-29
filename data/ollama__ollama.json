@@ -1,6 +1,6 @@
 {
   "repo": "ollama/ollama",
-  "generated_at": "2026-12-28T19:47:07.155399+00:00",
+  "generated_at": "2026-12-29T16:58:12.606248+00:00",
   "issues": {
     "14233": {
       "repo": "ollama/ollama",
@@ -507,6 +507,23 @@
           "Potential breaking change for existing users upgrading the software"
         ],
         "estimated_effort": "half_day",
+        "worth_solving": false,
+        "flagged_injection": false
+      }
+    },
+    "14982": {
+      "updated_at": "2026-07-14T00:23:47Z",
+      "triaged_at": "2026-12-29T16:58:12.606173+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "The issue describes a Cloudflare verification loop on a hosted/cloud authentication service, which is unrelated to the local open-source Ollama codebase or repository logic. It cannot be fixed via code changes in this repository.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Issue pertains to external Cloudflare and Ollama cloud service infrastructure rather than the codebase",
+          "Requires access to proprietary cloud authentication services and Cloudflare settings"
+        ],
+        "estimated_effort": "under_1h",
         "worth_solving": false,
         "flagged_injection": false
       }
