@@ -1,6 +1,6 @@
 {
   "repo": "duckdb/duckdb",
-  "generated_at": "2026-12-29T16:58:28.263961+00:00",
+  "generated_at": "2026-12-30T19:54:52.410420+00:00",
   "issues": {
     "13069": {
       "repo": "duckdb/duckdb",
@@ -779,6 +779,49 @@
       "confidence": "high",
       "first_seen": "2026-12-25T16:16:05.307009+00:00",
       "processed_at": "2026-12-25T16:16:05.307009+00:00"
+    },
+    "22792": {
+      "repo": "duckdb/duckdb",
+      "number": 22792,
+      "title": "Writing temporary files may fail on Windows",
+      "source_url": "https://github.com/duckdb/duckdb/issues/22792",
+      "labels": [
+        "under review"
+      ],
+      "reactions": 1,
+      "created_at": "2026-05-20T18:34:54Z",
+      "updated_at": "2026-10-06T11:11:40Z",
+      "need_score": 12.8,
+      "feasibility": "high",
+      "feasibility_reason": "The issue clearly identifies the problem (temporary directory path improperly inheriting invalid characters like colons from the database prefix/path on Windows) and provides a specific reproduction scenario and error message. A developer can locate where temp_directory is initialized from database names or prefixes and sanitize or format it properly for Windows paths.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [],
+      "estimated_effort": "under_1h",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "Writing temporary files fails on Windows when using custom database prefixes like 'ducklake:', because the default temporary directory path incorporates the prefix string including the colon character, which is invalid in Windows file paths.",
+      "root_cause_hypothesis": "When a custom database path or prefix (e.g., 'ducklake:') is used, the logic responsible for constructing the `temp_directory` setting simply appends '.tmp' or suffixes the database identifier/path directly without stripping invalid Windows path characters or handling scheme prefixes properly.",
+      "suggested_approach": "Sanitize or strip invalid path characters (such as colons or schema prefixes) from the database name/path when automatically generating the default temporary directory path, specifically ensuring compatibility with Windows file naming rules.",
+      "likely_areas": [
+        "src/storage/",
+        "src/main/config.cpp",
+        "src/common/file_system.cpp"
+      ],
+      "prerequisites": [
+        "Development environment capable of building DuckDB",
+        "Windows machine or test environment to verify path sanitization fixes"
+      ],
+      "implementation_steps": [
+        "Locate where `temp_directory` is initialized or computed based on the database path/prefix in the codebase.",
+        "Implement a path sanitization helper or modify the prefix handling logic to remove or replace characters illegal on Windows (e.g., colons ':' and other reserved characters) when setting up the default temporary directory path.",
+        "Add unit tests verifying that temporary directory creation succeeds even when database names or connection strings contain schemes or colons.",
+        "Build and run tests on Windows to ensure no regressions and that the specific issue with 'ducklake:' prefix is resolved."
+      ],
+      "confidence": "high",
+      "first_seen": "2026-12-30T19:54:52.410356+00:00",
+      "processed_at": "2026-12-30T19:54:52.410356+00:00"
     }
   },
   "triage": {
@@ -960,6 +1003,20 @@
       "verdict": {
         "feasibility": "high",
         "feasibility_reason": "The issue clearly identifies the regression introduced in version 2.0.0, points to the exact function in duckdb-aws where credential_chain secrets are checked against enable_external_access during a refresh, and contrasts it with the working behavior in 1.5.6. A developer can easily adjust the check so that refreshing existing credential_chain secrets is permitted even when external access is disabled.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [],
+        "estimated_effort": "under_1h",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "22792": {
+      "updated_at": "2026-10-06T11:11:40Z",
+      "triaged_at": "2026-12-30T19:50:06.764375+00:00",
+      "verdict": {
+        "feasibility": "high",
+        "feasibility_reason": "The issue clearly identifies the problem (temporary directory path improperly inheriting invalid characters like colons from the database prefix/path on Windows) and provides a specific reproduction scenario and error message. A developer can locate where temp_directory is initialized from database names or prefixes and sanitize or format it properly for Windows paths.",
         "self_contained": true,
         "needs_special_environment": false,
         "blockers": [],
