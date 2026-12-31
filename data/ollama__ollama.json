@@ -1,6 +1,6 @@
 {
   "repo": "ollama/ollama",
-  "generated_at": "2026-12-30T19:49:36.781303+00:00",
+  "generated_at": "2026-12-31T17:01:37.863706+00:00",
   "issues": {
     "14233": {
       "repo": "ollama/ollama",
@@ -317,148 +317,55 @@
       "confidence": "medium",
       "first_seen": "2026-11-30T22:03:12.768694+00:00",
       "processed_at": "2026-11-30T22:03:12.768694+00:00"
+    },
+    "16490": {
+      "repo": "ollama/ollama",
+      "number": 16490,
+      "title": "Llama3.2-vision broken with lates update",
+      "source_url": "https://github.com/ollama/ollama/issues/16490",
+      "labels": [
+        "bug"
+      ],
+      "reactions": 5,
+      "created_at": "2026-06-04T01:54:13Z",
+      "updated_at": "2026-10-02T05:08:05Z",
+      "need_score": 23.0,
+      "feasibility": "medium",
+      "feasibility_reason": "The error indicates that the bundled llama.cpp backend needs to be updated to support the 'mllama' architecture, which might require submodule updates or bindings adjustments.",
+      "self_contained": true,
+      "needs_special_environment": false,
+      "blockers": [
+        "Requires updating backend runner/llama.cpp submodule to a version supporting mllama"
+      ],
+      "estimated_effort": "half_day",
+      "worth_solving": true,
+      "flagged_injection": false,
+      "blueprint_model": "gemini-flash-lite-latest",
+      "problem_summary": "Llama3.2-vision fails to load with the latest Ollama update (version 0.30.4), throwing an 'unknown model architecture: mllama' error from the underlying llama-server process.",
+      "root_cause_hypothesis": "The updated llama.cpp / llama-server backend included in the latest release does not yet support the 'mllama' model architecture used by Llama 3.2 vision models, or the runner integration lacks the necessary updates to parse and initialize it.",
+      "suggested_approach": "Update the underlying llama.cpp backend or runner implementation to support the mllama architecture used by Llama 3.2 vision models, and ensure the model architecture mapping correctly handles it.",
+      "likely_areas": [
+        "llm/llama.cpp",
+        "runner",
+        "server"
+      ],
+      "prerequisites": [
+        "Access to a machine with an Nvidia GPU and Intel CPU for testing Windows builds",
+        "Llama 3.2 vision model weights for verification"
+      ],
+      "implementation_steps": [
+        "Identify the version of llama.cpp integrated into Ollama and check for upstream support or patches regarding 'mllama' architecture.",
+        "Update or patch the llama.cpp submodule/dependency to include mllama support.",
+        "Update Ollama's model architecture parser and runner configuration to correctly map and pass parameters for llama3.2-vision.",
+        "Build and run local integration tests verifying that POST requests to /api/generate or /api/chat with llama3.2-vision load successfully without crashing the runner.",
+        "Submit a pull request containing the updated backend dependencies and architecture mappings."
+      ],
+      "confidence": "high",
+      "first_seen": "2026-12-31T17:01:37.863648+00:00",
+      "processed_at": "2026-12-31T17:01:37.863648+00:00"
     }
   },
   "triage": {
-    "15741": {
-      "updated_at": "2026-07-10T10:48:21Z",
-      "triaged_at": "2026-11-30T22:00:04.208746+00:00",
-      "verdict": {
-        "feasibility": "low",
-        "feasibility_reason": "This issue relates to cloud service billing, subscriptions, or server-side restrictions on ollama.com rather than local codebase logic.",
-        "self_contained": false,
-        "needs_special_environment": false,
-        "blockers": [
-          "Requires access to backend subscription/billing service and cloud infrastructure."
-        ],
-        "estimated_effort": "multi_day",
-        "worth_solving": false,
-        "flagged_injection": false
-      }
-    },
-    "16490": {
-      "updated_at": "2026-10-02T05:08:05Z",
-      "triaged_at": "2026-11-30T22:00:04.208779+00:00",
-      "verdict": {
-        "feasibility": "low",
-        "feasibility_reason": "The error points to an underlying llama.server process failure with unknown architecture 'mllama', which is likely driven by dependency/llama.cpp updates or model format changes requiring deep C++ backend changes.",
-        "self_contained": false,
-        "needs_special_environment": true,
-        "blockers": [
-          "Requires deep C++ knowledge of llama.cpp and mllama architecture integration."
-        ],
-        "estimated_effort": "multi_day",
-        "worth_solving": false,
-        "flagged_injection": false
-      }
-    },
-    "18414": {
-      "updated_at": "2026-10-02T21:39:26Z",
-      "triaged_at": "2026-11-30T22:00:04.208786+00:00",
-      "verdict": {
-        "feasibility": "low",
-        "feasibility_reason": "This is a feature request/bug report regarding undocumented model manifest requirements hosted on ollama.com rather than a self-contained code bug.",
-        "self_contained": false,
-        "needs_special_environment": false,
-        "blockers": [
-          "Requires administrative or backend changes on ollama.com model registry."
-        ],
-        "estimated_effort": "under_1h",
-        "worth_solving": false,
-        "flagged_injection": false
-      }
-    },
-    "13949": {
-      "updated_at": "2026-09-22T21:03:08Z",
-      "triaged_at": "2026-11-30T22:00:04.208791+00:00",
-      "verdict": {
-        "feasibility": "medium",
-        "feasibility_reason": "API compatibility issue with third-party client (Claude Code CLI) sending unsupported beta endpoints, leading to server unresponsiveness. Needs investigation into router handling and middleware graceful degradation.",
-        "self_contained": true,
-        "needs_special_environment": false,
-        "blockers": [],
-        "estimated_effort": "half_day",
-        "worth_solving": true,
-        "flagged_injection": false
-      }
-    },
-    "18293": {
-      "updated_at": "2026-09-25T22:00:08Z",
-      "triaged_at": "2026-11-30T22:00:04.208795+00:00",
-      "verdict": {
-        "feasibility": "low",
-        "feasibility_reason": "Cloud model temporary unavailability is a backend/infrastructure-side issue outside of local Ollama codebase control.",
-        "self_contained": false,
-        "needs_special_environment": false,
-        "blockers": [
-          "Cloud backend reliability issue."
-        ],
-        "estimated_effort": "multi_day",
-        "worth_solving": false,
-        "flagged_injection": false
-      }
-    },
-    "16673": {
-      "updated_at": "2026-08-11T04:27:02Z",
-      "triaged_at": "2026-11-30T22:00:04.208799+00:00",
-      "verdict": {
-        "feasibility": "low",
-        "feasibility_reason": "Vague user report regarding GUI desktop app context length slider being grayed out without clear reproduction steps or logs.",
-        "self_contained": false,
-        "needs_special_environment": true,
-        "blockers": [
-          "Missing logs and unclear reproduction steps.",
-          "Requires Windows Server environment."
-        ],
-        "estimated_effort": "half_day",
-        "worth_solving": false,
-        "flagged_injection": false
-      }
-    },
-    "8591": {
-      "updated_at": "2026-07-29T22:11:38Z",
-      "triaged_at": "2026-11-30T22:00:04.208802+00:00",
-      "verdict": {
-        "feasibility": "low",
-        "feasibility_reason": "Hardware-level power management and PCIe bus D3 sleep state handling depend on Linux kernel, NVIDIA drivers, and ACPI configuration.",
-        "self_contained": false,
-        "needs_special_environment": true,
-        "blockers": [
-          "Requires specific laptop hardware (Dell XPS 15 with NVIDIA RTX 4070) and Linux power management setup."
-        ],
-        "estimated_effort": "multi_day",
-        "worth_solving": false,
-        "flagged_injection": false
-      }
-    },
-    "12884": {
-      "updated_at": "2026-07-24T09:31:48Z",
-      "triaged_at": "2026-11-30T22:00:04.208805+00:00",
-      "verdict": {
-        "feasibility": "medium",
-        "feasibility_reason": "Parsing error when handling tool calls via api/chat with specific models and formats. Needs investigation into the JSON stream parser or tool call parsing logic.",
-        "self_contained": true,
-        "needs_special_environment": false,
-        "blockers": [],
-        "estimated_effort": "half_day",
-        "worth_solving": true,
-        "flagged_injection": false
-      }
-    },
-    "10128": {
-      "updated_at": "2026-11-03T03:57:06Z",
-      "triaged_at": "2026-11-30T22:00:04.208809+00:00",
-      "verdict": {
-        "feasibility": "medium",
-        "feasibility_reason": "VRAM estimation logic for quantized KV caches appears to be missing or inaccurate. Can be investigated and fixed in Go VRAM calculation routines.",
-        "self_contained": true,
-        "needs_special_environment": false,
-        "blockers": [],
-        "estimated_effort": "half_day",
-        "worth_solving": true,
-        "flagged_injection": false
-      }
-    },
     "15329": {
       "updated_at": "2026-07-04T16:20:38Z",
       "triaged_at": "2026-12-07T22:51:52.787900+00:00",
@@ -525,6 +432,86 @@
         ],
         "estimated_effort": "under_1h",
         "worth_solving": false,
+        "flagged_injection": false
+      }
+    },
+    "15741": {
+      "updated_at": "2026-07-10T10:48:21Z",
+      "triaged_at": "2026-12-31T17:00:17.285647+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "This is an account subscription or server-side billing/access policy issue on ollama.com, not a bug in the open source codebase.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires server-side changes or subscription status adjustments on ollama.com backend"
+        ],
+        "estimated_effort": "under_1h",
+        "worth_solving": false,
+        "flagged_injection": false
+      }
+    },
+    "18293": {
+      "updated_at": "2026-09-25T22:00:08Z",
+      "triaged_at": "2026-12-31T17:00:17.285668+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "This is a backend cloud service availability/timeout issue, outside the control of the local client codebase.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires cloud infrastructure reliability improvements rather than local code changes"
+        ],
+        "estimated_effort": "under_1h",
+        "worth_solving": false,
+        "flagged_injection": false
+      }
+    },
+    "16490": {
+      "updated_at": "2026-10-02T05:08:05Z",
+      "triaged_at": "2026-12-31T17:00:17.285673+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "The error indicates that the bundled llama.cpp backend needs to be updated to support the 'mllama' architecture, which might require submodule updates or bindings adjustments.",
+        "self_contained": true,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires updating backend runner/llama.cpp submodule to a version supporting mllama"
+        ],
+        "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "18414": {
+      "updated_at": "2026-10-02T21:39:26Z",
+      "triaged_at": "2026-12-31T17:00:17.285678+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "This concerns documentation updates on the ollama.com website/library pages rather than a code change in the repository.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Model documentation is managed externally on ollama.com web backend"
+        ],
+        "estimated_effort": "under_1h",
+        "worth_solving": false,
+        "flagged_injection": false
+      }
+    },
+    "8591": {
+      "updated_at": "2026-07-29T22:11:38Z",
+      "triaged_at": "2026-12-31T17:00:17.285681+00:00",
+      "verdict": {
+        "feasibility": "medium",
+        "feasibility_reason": "Dealing with CUDA context initialization, PCIe power states, and lazy-loading or unloading of GPU resources involves low-level systems programming and hardware-specific behavior.",
+        "self_contained": false,
+        "needs_special_environment": true,
+        "blockers": [
+          "Requires specific NVIDIA GPU hardware and laptop environment to reproduce and test power states"
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
         "flagged_injection": false
       }
     }

@@ -1,6 +1,6 @@
 {
   "repo": "ClickHouse/ClickHouse",
-  "generated_at": "2026-12-30T19:54:58.426982+00:00",
+  "generated_at": "2026-12-31T16:59:20.894941+00:00",
   "issues": {
     "80561": {
       "repo": "ClickHouse/ClickHouse",
@@ -632,86 +632,6 @@
     }
   },
   "triage": {
-    "112531": {
-      "updated_at": "2026-09-11T14:00:09Z",
-      "triaged_at": "2026-11-30T22:17:05.394644+00:00",
-      "verdict": {
-        "feasibility": "low",
-        "feasibility_reason": "The issue involves a 17,500x performance regression on system tables with encrypted disks after an upgrade, lacking enough diagnostic profiling in the report to pinpoint the exact root cause without deep domain knowledge of disk abstractions and encryption layers.",
-        "self_contained": false,
-        "needs_special_environment": false,
-        "blockers": [
-          "Requires deep familiarity with ClickHouse disk encryption implementation",
-          "Performance regression debugging requires specific encrypted disk setup"
-        ],
-        "estimated_effort": "multi_day",
-        "worth_solving": true,
-        "flagged_injection": false
-      }
-    },
-    "111802": {
-      "updated_at": "2026-09-12T08:52:37Z",
-      "triaged_at": "2026-11-30T22:17:05.394668+00:00",
-      "verdict": {
-        "feasibility": "low",
-        "feasibility_reason": "Involves complex distributed consensus coordination between Keeper and local DDL worker state machine durability, requiring careful architectural changes to prevent silent data loss during power outages.",
-        "self_contained": false,
-        "needs_special_environment": false,
-        "blockers": [
-          "Requires architectural design for local catalog durability vs Keeper state synchronization",
-          "Subtle race conditions in DDLWorker task execution"
-        ],
-        "estimated_effort": "multi_day",
-        "worth_solving": true,
-        "flagged_injection": false
-      }
-    },
-    "87707": {
-      "updated_at": "2026-09-11T14:54:11Z",
-      "triaged_at": "2026-11-30T22:17:05.394673+00:00",
-      "verdict": {
-        "feasibility": "medium",
-        "feasibility_reason": "Hanging SHOW TABLES due to unhandled network/thrift timeouts in DataLake catalog. Needs proper timeout handling and cancellation, but tracking down all blocking network calls requires exploring external thrift bindings.",
-        "self_contained": false,
-        "needs_special_environment": false,
-        "blockers": [
-          "External thrift/datalake catalog dependencies and network timeouts"
-        ],
-        "estimated_effort": "half_day",
-        "worth_solving": true,
-        "flagged_injection": false
-      }
-    },
-    "94546": {
-      "updated_at": "2026-10-29T16:45:52Z",
-      "triaged_at": "2026-11-30T22:17:05.394677+00:00",
-      "verdict": {
-        "feasibility": "medium",
-        "feasibility_reason": "Incorrect query results involving Parquet v3 reader, chained CTEs, and limit clauses. Reproducible with a precise query snippet, but understanding the Parquet reader v3 internals and projection/filter pushdown requires significant codebase familiarity.",
-        "self_contained": true,
-        "needs_special_environment": false,
-        "blockers": [
-          "Complex interaction between Parquet reader v3, CTEs, and limit pushdown optimizations"
-        ],
-        "estimated_effort": "half_day",
-        "worth_solving": true,
-        "flagged_injection": false
-      }
-    },
-    "87575": {
-      "updated_at": "2026-11-20T02:33:00Z",
-      "triaged_at": "2026-11-30T22:17:05.394716+00:00",
-      "verdict": {
-        "feasibility": "high",
-        "feasibility_reason": "Clear NotImplemented exception pointing directly to `SerializationAggregateFunction::deserializeBinaryBulk` failing when `rows_offset` is non-zero during lazy materialization. The method needs to be implemented or adjusted to support non-zero offsets.",
-        "self_contained": true,
-        "needs_special_environment": false,
-        "blockers": [],
-        "estimated_effort": "under_1h",
-        "worth_solving": true,
-        "flagged_injection": false
-      }
-    },
     "50477": {
       "updated_at": "2026-09-11T16:27:34Z",
       "triaged_at": "2026-12-02T06:36:08.163506+00:00",
@@ -892,6 +812,57 @@
           "Requires familiarity with ClickHouse PostgreSQL table engine internals and type conversion logic"
         ],
         "estimated_effort": "half_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "112531": {
+      "updated_at": "2026-09-11T14:00:09Z",
+      "triaged_at": "2026-12-31T16:59:20.894864+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Severe performance regression tied to storage encryption implementation internals (AES-CTR disk abstractions), requiring deep profiling and cryptography/disk abstraction layer investigation.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires deep domain knowledge of ClickHouse disk abstractions and encryption layers",
+          "Performance regression debugging requires setting up specific encrypted disk configurations"
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "111802": {
+      "updated_at": "2026-09-12T08:52:37Z",
+      "triaged_at": "2026-12-31T16:59:20.894886+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Involves complex race conditions and durability guarantees between ZooKeeper/Keeper state updates, local file system renames without directory fsync, and DDL worker task coordination logic.",
+        "self_contained": false,
+        "needs_special_environment": false,
+        "blockers": [
+          "Requires careful architectural changes to DDL worker coordination and local filesystem synchronization",
+          "Hard to reproduce deterministically without simulated power loss/fsync fault injection"
+        ],
+        "estimated_effort": "multi_day",
+        "worth_solving": true,
+        "flagged_injection": false
+      }
+    },
+    "87707": {
+      "updated_at": "2026-09-11T14:54:11Z",
+      "triaged_at": "2026-12-31T16:59:20.894891+00:00",
+      "verdict": {
+        "feasibility": "low",
+        "feasibility_reason": "Involves network timeouts, third-party Thrift/HMS client interactions, and hanging data lake catalog calls without clear timeout handling or context cancellation.",
+        "self_contained": false,
+        "needs_special_environment": true,
+        "blockers": [
+          "Requires external Thrift / Hive Metastore server integration to reproduce unhappy paths",
+          "Vague reproduction steps involving incomplete snippets"
+        ],
+        "estimated_effort": "multi_day",
         "worth_solving": true,
         "flagged_injection": false
       }
