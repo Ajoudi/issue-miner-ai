@@ -1,6 +1,6 @@
 {
   "repo": "FreeCAD/FreeCAD",
-  "generated_at": "2026-12-31T16:59:27.766255+00:00",
+  "generated_at": "2027-01-01T17:07:31.483005+00:00",
   "issues": {
     "24238": {
       "repo": "FreeCAD/FreeCAD",
@@ -840,22 +840,6 @@
         ],
         "estimated_effort": "half_day",
         "worth_solving": false,
-        "flagged_injection": false
-      }
-    },
-    "30833": {
-      "updated_at": "2026-11-07T08:41:20Z",
-      "triaged_at": "2026-12-02T06:37:54.612864+00:00",
-      "verdict": {
-        "feasibility": "medium",
-        "feasibility_reason": "Keyboard navigation order issues in Qt dialogs are typically related to widget tab order configurations (.ui files), but diagnosing the exact chaotic focus path requires running the TechDraw section plane task dialog.",
-        "self_contained": true,
-        "needs_special_environment": false,
-        "blockers": [
-          "Requires reproducing the TechDraw task panel interaction in the GUI"
-        ],
-        "estimated_effort": "under_1h",
-        "worth_solving": true,
         "flagged_injection": false
       }
     },
